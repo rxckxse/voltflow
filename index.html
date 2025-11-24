@@ -1,0 +1,3268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltFlow Dynamics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" xintegrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        /* --- Base and Theme Styles --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Dark Gray-900 */
+            color: #d1d5db; /* Gray-300 */
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* --- Global Component Styles --- */
+        .app-view {
+            background-color: #1f2937; /* Dark Gray-800 */
+            padding: 2.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid #374151; /* Gray-700 */
+            width: 100%;
+            text-align: left;  
+        }
+        .app-view h1, .app-view h3 {
+            text-align: center;  
+            color: #f9fafb; /* Gray-50 */
+        }
+        /* Adjusted h2 to work within flex containers */
+        .app-view h2 {
+            color: #f9fafb; /* Gray-50 */
+        }
+
+        /* --- Login & Main Containers --- */
+        #loginView .content-box {
+            max-width: 400px;
+            margin: auto;
+            text-align: center;  
+        }
+
+        #profileView .profile-container,
+        #inventoryView .inventory-container,
+        #viewUpdateStockView .view-stock-container,
+        #lastUpdatesView .last-updates-container,
+        #stockWarningsView .stock-warnings-container,
+        #salesView .sales-container,
+        #customerListView .customer-list-container,
+        #customerDetailView .customer-detail-container,
+        #newOrderSelectCustomerView .new-order-select-customer-container,
+        #newOrderSelectItemView .new-order-select-item-container,
+        #newOrderPaymentReviewView .new-order-payment-review-container,
+        #allSalesView .all-sales-container,
+        #purchaseView .purchase-container,
+        #supplierListView .supplier-list-container,
+        #supplierDetailView .supplier-detail-container,
+        #newPurchaseOrderSelectSupplierView .new-po-select-supplier-container,
+        #newPurchaseOrderAddItemView .new-po-add-item-container,
+        #newPurchaseOrderReviewView .new-po-review-container,
+        #allPurchaseOrdersView .all-purchase-orders-container,
+        #customerSettlementHistoryView .settlement-history-container,
+        #supplierSettlementHistoryView .settlement-history-container
+        {  
+            max-width: 950px;
+            margin: auto;
+        }
+
+        /* --- Profile Header --- */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #374151; /* Gray-700 */
+            text-align: left;
+        }
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: #374151; /* Gray-700 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #d1d5db; /* Gray-300 */
+            margin-right: 1.5rem;
+            flex-shrink: 0;  
+        }
+        .profile-info h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #f9fafb; /* Gray-50 */
+            margin-bottom: 0.25rem;
+            text-align: left;
+        }
+        .profile-info p {
+            font-size: 0.875rem;
+            color: #9ca3af; /* Gray-400 */
+            text-align: left;
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));  
+            gap: 1.5rem; /* Increased gap */
+            margin-top: 2rem;
+        }
+        #salesView .options-grid,
+        #purchaseView .options-grid {
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));  
+        }
+
+        /* --- Unified Button Styles --- */
+        .btn {
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            font-weight: 600; /* Bolder text */
+            transition: all 0.2s ease-in-out;
+            text-decoration: none;
+            display: inline-block;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+        }
+        .btn:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+        }
+        .btn:disabled {
+            background-color: #4b5563; /* Gray-600 */
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Button Color Variants */
+        .btn-primary { background-color: #007AC1; }  
+        .btn-primary:not(:disabled):hover { background-color: #006ab1; }
+        
+        .btn-success { background-color: #16a34a; } /* Green-600 */
+        .btn-success:not(:disabled):hover { background-color: #15803d; } /* Green-700 */
+
+        .btn-warning { background-color: #f59e0b; } /* Amber-500 */
+        .btn-warning:not(:disabled):hover { background-color: #d97706; } /* Amber-600 */
+        
+        .btn-danger { background-color: #ef4444; } /* Red-500 */
+        .btn-danger:not(:disabled):hover { background-color: #dc2626; } /* Red-600 */
+        
+        .btn-secondary { background-color: #4b5563; } /* Gray-600 */
+        .btn-secondary:not(:disabled):hover { background-color: #6b7280; } /* Gray-500 */
+
+        .btn-settlement { background-color: #6d28d9; } /* Violet-700 */
+        .btn-settlement:not(:disabled):hover { background-color: #5b21b6; } /* Violet-800 */
+
+        /* --- Quick Action Button Style (New) --- */
+        .btn-quick-action {
+            background-color: transparent;
+            border: 2px solid #007AC1; /* Primary Color */
+            color: #007AC1; /* Primary Color */
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease-in-out;
+            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            flex: 1;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-quick-action:hover {
+            color: #38b6ff; /* Brighter primary color on hover */
+            transform: translateY(-4px);
+            box-shadow: 0 0 15px rgba(0, 122, 193, 0.6); /* Glow effect */
+        }
+        .btn-quick-action i {
+            font-size: 1.75rem; /* ~fa-2x */
+        }
+        .btn-quick-action span {
+            font-size: 1.125rem; /* text-lg */
+            font-weight: 600;
+        }
+        
+        /* Button Layout Specifics */
+        .submit-button, .download-button { width: 100%; margin-top: 1.5rem; }
+        .logout-button { margin-top: 2.5rem; }
+        .conditional-create-button { margin: 1rem 0; width: auto; }
+        .utility-button { width: 100%; margin-top: 1rem; }
+
+        .action-button {  
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+            margin: 0 0.25rem;
+        }
+        .add-button { background-color: #22c55e; }
+        .add-button:hover { background-color:#16a34a; }
+        .remove-button { background-color: #ef4444; }
+        .remove-button:hover { background-color: #dc2626; }
+
+        .cart-action-button { background-color: #007AC1; padding: 0.5rem 1rem; font-size: 0.875rem; }
+        .cart-action-button:hover { background-color: #006ab1; }
+        .cart-remove-button { background-color: #ef4444; padding: 0.375rem 0.75rem; font-size: 0.75rem;  }
+        .cart-remove-button:hover { background-color: #dc2626; }
+        
+        /* --- Responsive Table Styles --- */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+        }
+
+        .data-table th, .data-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #374151; /* Gray-700 */
+        }
+
+        .data-table th {
+            text-align: left;
+            background-color: #374151; /* Gray-700 */
+            font-weight: 600;
+            color: #e5e7eb; /* Gray-200 */
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .data-table .actions-cell { text-align: right; }
+        .data-table .numeric-cell { text-align: right; }
+        .data-table .warning-text { color: #facc15; font-weight: 500; }
+        .data-table .low-stock-highlight { color: #f87171; font-weight: 500; }
+        .data-table .clickable-row:hover {
+            background-color: #374151;
+            cursor: pointer;
+        }
+
+        @media screen and (max-width: 768px) {
+            .data-table thead {
+                display: none;
+            }
+            .data-table, .data-table tbody, .data-table tr, .data-table td {
+                display: block;
+                width: 100%;
+            }
+            .data-table tr {
+                margin-bottom: 1rem;
+                border: 1px solid #374151;
+                border-radius: 0.5rem;
+            }
+            .data-table td {
+                display: flex;
+                justify-content: space-between;
+                text-align: right;
+                padding-left: 50%;
+                position: relative;
+                border-bottom: 1px solid #374151;
+            }
+            .data-table td:last-child {
+                border-bottom: 0;
+            }
+            .data-table td::before {
+                content: attr(data-label);
+                position: absolute;
+                left: 1rem;
+                font-weight: 600;
+                color: #e5e7eb;
+                text-align: left;
+            }
+            .data-table .actions-cell, .data-table .numeric-cell {
+                text-align: right;
+            }
+        }
+
+        /* --- Form Input Styles --- */
+        .form-input, .form-select, .search-input {
+            width: 100%;
+            padding: 0.6rem 0.85rem;
+            background-color: #374151; /* Gray-700 */
+            border: 1px solid #4b5563; /* Gray-600 */
+            color: #f3f4f6; /* Gray-100 */
+            border-radius: 0.5rem; /* Rounded */
+            margin-top: 0.25rem;  
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input::placeholder, .search-input::placeholder {
+            color: #9ca3af; /* Gray-400 */
+        }
+        .form-input:focus, .form-select:focus, .search-input:focus {
+            outline: none;
+            border-color: #007AC1;
+            box-shadow: 0 0 0 3px rgba(0, 122, 193, 0.3);
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 0.25rem;  
+            font-weight: 500;
+            color: #d1d5db; /* Gray-300 */
+        }
+        .form-group {
+            margin-bottom: 1.25rem;  
+        }
+        .form-message {  
+            margin-top: 1rem;
+            margin-bottom: 1rem;  
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            text-align: center;
+            color: #f9fafb;
+        }
+        .form-message.success { background-color: #047857; } /* Green-700 */
+        .form-message.error { background-color: #9f1239; } /* Rose-700 */
+
+        /* --- Search & Filter --- */
+        .filter-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 1rem;
+            background-color: #111827;
+            border-radius: 0.5rem;
+        }
+        .filter-container .form-group {
+            flex-grow: 1;
+            margin-bottom: 0;
+        }
+        .filter-container .form-label {
+            margin-bottom: 0;
+            margin-right: 0.5rem;
+        }
+        .filter-container .form-input {
+             margin-top: 0;
+        }
+        .date-filter-group { display: flex; align-items: center; gap: 0.5rem; }
+        .date-filter-group .form-input { margin-top: 0; }
+        
+        /* --- Modal Styles --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(10, 10, 20, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000;  
+        }
+        .modal-content {
+            background-color: #1f2937; /* Gray-800 */
+            padding: 2.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid #374151; /* Gray-700 */
+            width: 100%;
+            max-width: 500px;  
+            position: relative;  
+            text-align: left;  
+        }
+        .modal-content h2 { text-align: center; margin-bottom: 1.5rem;}
+        .modal-close-button {
+            position: absolute; top: 1rem; right: 1rem;
+            background: none; border: none; font-size: 1.5rem;
+            color: #9ca3af; cursor: pointer; padding: 0.25rem; line-height: 1;
+        }
+        .modal-close-button:hover { color: #f9fafb;  }
+        .modal-info-box {
+            background-color: #111827;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #374151;
+        }
+        .modal-info-box p { margin: 0; color: #d1d5db; }
+        .modal-info-box strong { color: #f9fafb; }
+
+
+        /* --- New Order/PO specifics --- */
+        #newOrderSelectItemView .selected-customer-info,
+        #newPurchaseOrderAddItemView .selected-supplier-info {  
+            margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #374151;
+            font-size: 1.125rem;  
+        }
+        #newOrderSelectItemView .selected-customer-info span,
+        #newPurchaseOrderAddItemView .selected-supplier-info span {
+            font-weight: 600; color: #00aaff; /* Lighter Blue for visibility */  
+        }
+        #currentOrderItemsTableBody .quantity-input,  
+        #newOrderAvailableItemsTableBody .quantity-input,
+        #currentPurchaseOrderItemsTableBody .quantity-input,
+        #newPurchaseOrderAvailableItemsTableBody .quantity-input,
+        #newPurchaseOrderAvailableItemsTableBody .cost-price-input {
+            width: 70px; padding: 0.25rem 0.5rem; text-align: center;
+            background-color: #374151; border: 1px solid #4b5563; color: #f3f4f6;
+            border-radius: 0.25rem; margin-right: 0.5rem;
+        }
+        #newPurchaseOrderAvailableItemsTableBody .cost-price-input { width: 100px; }
+
+        /* --- Payment & Review specifics --- */
+        .summary-section {
+            margin-bottom: 1.5rem; padding: 1.5rem;
+            background-color: #111827; /* Darker background for contrast */
+            border-radius: 0.5rem; border: 1px solid #374151;
+        }
+        .summary-section p { margin-bottom: 0.5rem; font-size: 1rem; }
+        .summary-section .total, #allSalesView .summary-section .total {
+            font-weight: bold; font-size: 1.25rem; color: #f9fafb;
+        }
+        #allSalesView .payment-summary-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.75rem; margin-top: 1rem;
+        }
+
+        /* --- Invoice container (DO NOT CHANGE - For white-background PDF) --- */
+        #invoicePrintArea {
+            position: absolute; left: -9999px; top: auto;
+            width: 210mm; background: white; padding: 2rem;
+            border: 1px solid #e5e7eb;
+            font-family: 'Courier New', Courier, monospace;
+            color: #000; /* Explicitly set text color for PDF */
+        }
+        #invoicePrintArea h2, #invoicePrintArea h3, #invoicePrintArea p {
+            color: #000;
+        }
+        .invoice-header, .invoice-footer { text-align: center; margin-bottom: 1.5rem; }
+        .invoice-details, .invoice-summary { margin: 1.5rem 0; }
+        .invoice-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .invoice-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.875rem; }
+        .invoice-table th, .invoice-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .invoice-table th { background-color: #f2f2f2; }
+        .invoice-summary-table { width: 50%; margin-left: auto; margin-top: 1.5rem; }
+        .invoice-summary-table td { padding: 0.5rem; }
+        .invoice-summary-table .label { font-weight: bold; }
+        .invoice-summary-table .value { text-align: right; }
+
+        .hidden { display: none !important; }
+        
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div id="loginView" class="app-view">
+        <div class="content-box">
+            <h1 class="text-3xl font-bold text-gray-50 mb-2">VoltFlow Dynamics</h1>
+            <p class="text-gray-400 mb-8">Please sign in to continue</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail" class="form-label">Email</label>  
+                    <input type="email" id="loginEmail" name="loginEmail" required class="form-input" placeholder="e.g., user@example.com" value="">  
+                </div>
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" name="password" required class="form-input" placeholder="••••••••" value="">
+                </div>
+                <button type="submit" class="btn btn-primary submit-button">Login</button>
+            </form>
+            <div id="loginMessage" class="form-message hidden"></div>
+        </div>
+    </div>
+
+    <div id="profileView" class="app-view hidden">
+        <div class="profile-container">
+            <div class="profile-header">
+                <div class="profile-avatar"><span id="userInitials"></span></div>
+                <div class="profile-info">
+                    <h2 id="profileName"></h2>
+                    <p id="profileEmail"></p>  
+                </div>
+            </div>
+
+            <!-- New Shortcut Section -->
+            <div class="mb-8 pb-8 border-b border-gray-700">
+                <h3 class="text-xl font-semibold text-gray-200 mb-6 text-center">Quick Actions</h3>
+                <div class="flex flex-col sm:flex-row gap-6 justify-center">
+                    <a id="shortcutNewOrder" href="#" class="btn-quick-action">
+                        <i class="fa-solid fa-cart-plus"></i>
+                        <span>New Order</span>
+                    </a>
+                    <a id="shortcutNewPurchase" href="#" class="btn-quick-action">
+                         <i class="fa-solid fa-truck-ramp-box"></i>
+                          <span>New Purchase</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Existing Management Section -->
+            <h3 class="text-xl font-semibold text-gray-200 mb-6">Management Dashboard</h3>
+            <div class="options-grid">
+                <a id="inventoryOption" href="#" class="btn btn-primary">Manage Inventory</a>
+                <a id="salesOptionButton" href="#" class="btn btn-primary">Manage Sales</a>
+                <a id="purchaseOptionButton" href="#" class="btn btn-primary">Manage Purchase</a>
+            </div>
+
+            <button id="logoutButton" class="btn btn-danger logout-button">Logout</button>
+        </div>
+    </div>
+
+    <div id="inventoryView" class="app-view hidden">
+        <div class="inventory-container">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold m-0">Manage Inventory</h2>
+                <button id="backToProfileFromInventoryButton" class="btn btn-secondary">Back to Profile</button>
+            </div>
+            <div class="options-grid">
+                <a id="viewUpdateStockOption" href="#" class="btn btn-primary">View/Update Stock</a>
+                <a id="stockWarningsOption" href="#" class="btn btn-warning">Stock Warnings</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="salesView" class="app-view hidden">
+        <div class="sales-container">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold m-0">Sales Options</h2>
+                <button id="backToProfileFromSalesButton" class="btn btn-secondary">Back to Profile</button>
+            </div>
+            <div class="options-grid">
+                <a id="newOrderButton" href="#" class="btn btn-success">New Order</a>
+                <a id="customerListOptionButton" href="#" class="btn btn-primary">Customers</a>
+                <a id="allSalesButton" href="#" class="btn btn-primary">All Sales</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="purchaseView" class="app-view hidden">
+        <div class="purchase-container">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold m-0">Purchase Options</h2>
+                <button id="backToProfileFromPurchaseButton" class="btn btn-secondary">Back to Profile</button>
+            </div>
+            <div class="options-grid">
+                <a id="newPurchaseOrderButton" href="#" class="btn btn-success">New Purchase Order</a>
+                <a id="supplierListOptionButton" href="#" class="btn btn-primary">Suppliers</a>
+                <a id="allPurchaseOrdersButton" href="#" class="btn btn-primary">All Purchases</a>
+            </div>
+        </div>
+    </div>
+    
+    <div id="newOrderSelectCustomerView" class="app-view hidden">
+        <div class="new-order-select-customer-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">New Order: Select Customer</h2>
+                <div>
+                     <button id="backToSalesOptionsFromSelectCustomerButton" class="btn btn-secondary">Back to Sales</button>
+                     <button id="backToProfileFromSelectCustomerButton" class="btn btn-secondary hidden">Back to Dashboard</button>
+                </div>
+            </div>
+            <input type="text" id="newOrderCustomerSearchInput" class="search-input mb-4" placeholder="Search by customer name or phone...">
+            <div id="conditionalCreateCustomerButtonContainer" class="text-center">
+                <button id="conditionalCreateCustomerButton" class="btn btn-success conditional-create-button hidden">
+                    Create New Customer: "<span id="searchedCustomerName"></span>"
+                </button>
+            </div>
+            <div id="newOrderCustomersListContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Customer Name</th>
+                            <th>Phone Number</th>
+                            <th class="numeric-cell">Amount Due (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="newOrderCustomersTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="newOrderSelectItemView" class="app-view hidden">
+        <div class="new-order-select-item-container">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-2xl font-bold m-0">New Order</h2>
+                <button id="backToSelectCustomerButton" class="btn btn-secondary">Back to Select Customer</button>
+            </div>
+            <div class="selected-customer-info text-center">
+                For Customer: <span id="selectedCustomerForOrderName"></span>
+            </div>
+            <div id="orderItemMessage" class="form-message hidden"></div>
+            
+            <!-- Items in current order (Moved Up) -->
+            <div class="mb-8 pb-6 border-b border-gray-700">
+                <h3 class="text-xl font-semibold text-gray-200 mt-2 mb-4">Items in Current Order</h3>
+                <div id="currentOrderItemsContainer">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th class="numeric-cell">Quantity</th>
+                                <th class="numeric-cell">Unit Price (₹)</th>
+                                <th class="numeric-cell">Total (₹)</th>
+                                <th class="actions-cell">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="currentOrderItemsTableBody"></tbody>
+                    </table>
+                    <p class="text-right font-semibold text-lg mt-4 text-white">Grand Total: ₹<span id="currentOrderGrandTotal">0.00</span></p>
+                </div>
+                <div class="mt-4 flex justify-end">
+                    <button id="proceedToPaymentButton" class="btn btn-primary">Proceed to Review</button>
+                </div>
+            </div>
+
+            <!-- Add more items section -->
+            <h3 class="text-xl font-semibold text-gray-200 mb-4">Add More Items</h3>
+            <input type="text" id="newOrderItemSearchInput" class="search-input" placeholder="Search inventory items...">
+            <div id="newOrderAvailableItemsContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="numeric-cell">Available Stock</th>
+                            <th class="numeric-cell">Price (₹)</th>
+                            <th class="actions-cell">Quantity</th>
+                            <th class="actions-cell">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="newOrderAvailableItemsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="newOrderPaymentReviewView" class="app-view hidden">
+        <div class="new-order-payment-review-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">New Order: Payment & Review</h2>
+                <button id="backToSelectOrderItemButton" class="btn btn-secondary">Edit Items</button>
+            </div>
+            <div class="summary-section" id="reviewOrderSummary">
+                <p class="text-gray-300">Customer: <strong id="reviewCustomerName" class="text-white"></strong></p>
+                <div class="mt-4 border-t border-gray-700 pt-4">
+                    <div class="flex justify-between text-gray-400"><span>Subtotal (pre-tax):</span> <span id="reviewSubtotal">₹0.00</span></div>
+                    <div class="flex justify-between text-gray-400"><span>CGST (9%):</span> <span id="reviewCgst">₹0.00</span></div>
+                    <div class="flex justify-between text-gray-400"><span>SGST (9%):</span> <span id="reviewSgst">₹0.00</span></div>
+                    <div class="flex justify-between font-bold text-lg text-white mt-2"><span>Grand Total:</span> <span id="reviewGrandTotal">₹0.00</span></div>
+                </div>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-200 mb-4">Items in Order:</h3>
+            <div id="reviewOrderItemsTableContainer">
+                 <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="numeric-cell">Quantity</th>
+                            <th class="numeric-cell">Unit Price (₹)</th>
+                            <th class="numeric-cell">Total (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reviewOrderItemsTableBody"></tbody>
+                </table>
+            </div>
+            <div class="form-group mt-6">
+                <label for="paymentModeSelect" class="form-label">Mode of Payment:</label>
+                <select id="paymentModeSelect" class="form-input">
+                    <option value="Cash">Cash</option>
+                    <option value="Credit Card">Credit Card</option>
+                    <option value="Debit Card">Debit Card</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Net Banking">Net Banking</option>
+                </select>
+            </div>
+             <div class="form-group">
+                <label for="amountPaidInput" class="form-label">Amount Paid (₹):</label>
+                <input type="number" id="amountPaidInput" class="form-input" min="0" step="0.01" value="0.00">
+            </div>
+            <p class="text-md font-semibold text-white">Remaining Due for this Order: ₹<span id="remainingDueThisOrder">0.00</span></p>
+            <div id="confirmOrderMessage" class="form-message hidden"></div>
+            
+            <div id="orderConfirmationActions">
+                <div class="mt-8 flex justify-end items-center space-x-4">
+                    <button id="confirmOrderButton" class="btn btn-primary flex-grow">Confirm Order</button>
+                </div>
+            </div>
+
+            <div id="postOrderActions" class="hidden">
+                <div class="mt-8 flex flex-col space-y-2">
+                    <button id="downloadInvoiceButton" class="btn btn-success">Download Invoice (PDF)</button>
+                    <button id="startNewOrderButton" class="btn btn-primary">Start New Order</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="customerListView" class="app-view hidden">
+        <div class="customer-list-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">Customers</h2>
+                <button id="backToSalesOptionsFromCustomerListButton" class="btn btn-secondary">Back to Sales</button>
+            </div>
+            <input type="text" id="customerSearchInput" class="search-input" placeholder="Search by customer name or phone...">
+            <div id="customersTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Customer Name</th>
+                            <th>Phone Number</th>  
+                            <th class="numeric-cell">Total Orders</th>
+                            <th class="numeric-cell">Amount Due (₹)</th>  
+                            <th class="actions-cell">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customersTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="customerDetailView" class="app-view hidden">
+        <div class="customer-detail-container">
+            <div class="flex justify-between items-center mb-4">
+                 <h2 class="text-2xl font-bold m-0">Customer Profile: <span id="customerDetailName"></span></h2>
+                 <div>
+                    <button id="viewCustomerSettlementsButton" class="btn btn-primary mr-2">View Settlements</button>
+                    <button id="backToCustomerListButton" class="btn btn-secondary">Back to Customers</button>
+                 </div>
+            </div>
+            <p class="text-gray-400 mb-1">Phone: <span id="customerDetailPhone"></span></p>
+            <p class="text-gray-300 mb-6">Amount Due: <span id="customerDetailBalance" class="font-semibold text-white"></span></p>
+            <h3 class="text-xl font-semibold text-gray-200 mt-6 mb-4">Order History (Newest First)</h3>
+            <div id="customerOrdersTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Items/Description</th>
+                            <th class="numeric-cell">Grand Total (₹)</th>
+                            <th class="numeric-cell">Amount Paid (₹)</th>
+                            <th class="numeric-cell">Amount Due (₹)</th>
+                            <th>Payment Mode</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerOrdersTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div id="customerSettlementHistoryView" class="app-view hidden">
+        <div class="settlement-history-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">Settlement History for <span id="historyCustomerName"></span></h2>
+                <button id="backToCustomerDetailFromHistoryButton" class="btn btn-secondary">Back to Customer Profile</button>
+            </div>
+            <div id="customerSettlementsTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Settlement ID</th>
+                            <th class="numeric-cell">Amount Received (₹)</th>
+                            <th>Payment Mode</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerSettlementHistoryTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="allSalesView" class="app-view hidden">
+        <div class="all-sales-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">All Sales</h2>
+                <button id="backToSalesOptionsFromAllSalesButton" class="btn btn-secondary">Back to Sales</button>
+            </div>
+            <div class="filter-container">
+                <div class="date-filter-group">
+                    <label for="salesStartDate" class="form-label mb-0">From:</label>
+                    <input type="date" id="salesStartDate" class="form-input">
+                </div>
+                <div class="date-filter-group">
+                    <label for="salesEndDate" class="form-label mb-0">To:</label>
+                    <input type="date" id="salesEndDate" class="form-input">
+                </div>
+                <button id="filterSalesButton" class="btn btn-primary">Filter</button>
+                <button id="resetSalesFilterButton" class="btn btn-secondary">Reset</button>
+            </div>
+            <div id="salesSummarySection" class="summary-section mt-6 hidden">
+                 <p class="total">Total Sales (Grand Total): ₹<span id="totalSalesAmount">0.00</span></p>
+                 <h4 class="font-semibold mt-4 mb-2 text-gray-300">Payment Summary:</h4>
+                 <div id="paymentSummaryContainer" class="payment-summary-grid"></div>
+            </div>
+            <div id="allSalesTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer Name</th>
+                            <th>Items/Description</th>
+                            <th class="numeric-cell">Grand Total (₹)</th>
+                            <th>Payment Mode</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allSalesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="newPurchaseOrderSelectSupplierView" class="app-view hidden">
+        <div class="new-po-select-supplier-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">New Purchase Order: Select Supplier</h2>
+                <div>
+                      <button id="backToPurchaseOptionsFromSelectSupplierButton" class="btn btn-secondary">Back to Purchase</button>
+                      <button id="backToProfileFromSelectSupplierButton" class="btn btn-secondary hidden">Back to Dashboard</button>
+                </div>
+            </div>
+            <input type="text" id="newPOSupplierSearchInput" class="search-input mb-4" placeholder="Search by supplier name or phone...">
+            <div id="conditionalCreateSupplierButtonContainer" class="text-center">
+                <button id="conditionalCreateSupplierButton" class="btn btn-success conditional-create-button hidden">
+                    Create New Supplier: "<span id="searchedSupplierName"></span>"
+                </button>
+            </div>
+            <div id="newPOSuppliersListContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Supplier Name</th>
+                            <th>Phone Number</th>
+                            <th class="numeric-cell">Amount Payable (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="newPOSuppliersTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="newPurchaseOrderAddItemView" class="app-view hidden">
+        <div class="new-po-add-item-container">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-2xl font-bold m-0">New Purchase Order</h2>
+                <button id="backToSelectSupplierButton" class="btn btn-secondary">Back to Select Supplier</button>
+            </div>
+            <div class="selected-supplier-info text-center">
+                For Supplier: <span id="selectedSupplierForPOName"></span>
+            </div>
+            
+            <!-- Items in current PO (Moved Up) -->
+            <div class="mb-8 pb-6 border-b border-gray-700">
+                <h3 class="text-xl font-semibold text-gray-200 mt-2 mb-4">Items in Current Purchase Order</h3>
+                <div id="currentPurchaseOrderItemsContainer">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th class="numeric-cell">Quantity</th>
+                                <th class="numeric-cell">Unit Cost (₹)</th>
+                                <th class="numeric-cell">Subtotal (₹)</th>
+                                <th class="actions-cell">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="currentPurchaseOrderItemsTableBody"></tbody>
+                    </table>
+                    <p class="text-right font-semibold text-lg mt-4 text-white">Total PO Amount: ₹<span id="currentPurchaseOrderTotalAmount">0.00</span></p>
+                </div>
+                <div class="mt-4 flex justify-end">
+                    <button id="proceedToPOReviewButton" class="btn btn-primary">Proceed to Review PO</button>
+                </div>
+            </div>
+
+            <!-- Add more items to PO section -->
+            <h3 class="text-xl font-semibold text-gray-200 mb-4">Add More Items to Purchase</h3>
+            <input type="text" id="newPOItemSearchInput" class="search-input" placeholder="Search inventory items to purchase...">
+            <div id="newPurchaseOrderAvailableItemsContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="numeric-cell">Current Stock</th>
+                            <th class="numeric-cell">Price (₹)</th>
+                            <th class="actions-cell">Qty to Purchase</th>
+                            <th class="actions-cell">Cost Price/Unit (₹)</th>
+                            <th class="actions-cell">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="newPurchaseOrderAvailableItemsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="newPurchaseOrderReviewView" class="app-view hidden">
+        <div class="new-po-review-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">New Purchase Order: Review & Confirm</h2>
+                 <button id="backToPOEditItemsButton" class="btn btn-secondary">Edit PO Items</button>
+            </div>
+            <div class="summary-section">
+                <p>Supplier: <strong id="reviewPOSupplierName" class="text-white"></strong></p>
+                <p>Total Items in PO: <strong id="reviewPOTotalItemsCount" class="text-white"></strong></p>
+                <p class="total">Total PO Amount: ₹<strong id="reviewPOTotalAmount"></strong></p>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-200 mb-4">Items in Purchase Order:</h3>
+            <div id="reviewPOItemsTableContainer">
+                 <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="numeric-cell">Quantity</th>
+                            <th class="numeric-cell">Unit Cost (₹)</th>
+                            <th class="numeric-cell">Subtotal (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reviewPOItemsTableBody"></tbody>
+                </table>
+            </div>
+            <div class="form-group mt-6">
+                <label for="poPaymentModeSelect" class="form-label">Mode of Payment to Supplier:</label>
+                <select id="poPaymentModeSelect" class="form-input">
+                    <option value="Cash">Cash</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Cheque">Cheque</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Credit Card">Credit Card</option>
+                    <option value="Debit Card">Debit Card</option>
+                </select>
+            </div>
+             <div class="form-group">
+                <label for="poAmountPaidInput" class="form-label">Amount Paid to Supplier (₹):</label>
+                <input type="number" id="poAmountPaidInput" class="form-input" min="0" step="0.01" value="0.00">
+            </div>
+            <p class="text-md font-semibold text-white">Remaining Payable for this PO: ₹<span id="remainingPayableThisPO">0.00</span></p>
+            <div id="confirmPOMessage" class="form-message hidden"></div>
+            <div class="mt-8 flex justify-end">
+                <button id="confirmPOButton" class="btn btn-primary">Confirm Purchase Order</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="supplierListView" class="app-view hidden">
+        <div class="supplier-list-container">
+             <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">Suppliers</h2>
+                 <button id="backToPurchaseOptionsFromSupplierListButton" class="btn btn-secondary">Back to Purchase</button>
+            </div>
+            <input type="text" id="supplierSearchInput" class="search-input" placeholder="Search by supplier name or phone...">
+            <div id="suppliersTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Supplier Name</th>
+                            <th>Phone Number</th>  
+                            <th class="numeric-cell">Total POs</th>
+                            <th class="numeric-cell">Amount Payable (₹)</th>  
+                            <th class="actions-cell">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="suppliersTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="supplierDetailView" class="app-view hidden">
+        <div class="supplier-detail-container">
+             <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">Supplier Profile: <span id="supplierDetailName"></span></h2>
+                <div>
+                    <button id="viewSupplierSettlementsButton" class="btn btn-primary mr-2">View Settlements</button>
+                    <button id="backToSupplierListButton" class="btn btn-secondary">Back to Suppliers</button>
+                </div>
+            </div>
+            <p class="text-gray-400 mb-1">Phone: <span id="supplierDetailPhone"></span></p>
+            <p class="text-gray-300 mb-6">Total Amount Payable: <span id="supplierDetailBalance" class="font-semibold text-white"></span></p>
+            <h3 class="text-xl font-semibold text-gray-200 mt-6 mb-4">Purchase Order History (Newest First)</h3>
+            <div id="supplierPOTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>PO ID</th>
+                            <th>Items/Description</th>
+                            <th class="numeric-cell">Total Amount (₹)</th>
+                            <th class="numeric-cell">Amount Paid (₹)</th>
+                            <th class="numeric-cell">Amount Payable (₹)</th>
+                            <th>Payment Mode</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="supplierPOTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div id="supplierSettlementHistoryView" class="app-view hidden">
+        <div class="settlement-history-container">
+             <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">Settlement History for <span id="historySupplierName"></span></h2>
+                 <button id="backToSupplierDetailFromHistoryButton" class="btn btn-secondary">Back to Supplier Profile</button>
+            </div>
+            <div id="supplierSettlementsTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Settlement ID</th>
+                            <th class="numeric-cell">Amount Paid (₹)</th>
+                            <th>Payment Mode</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="supplierSettlementHistoryTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="allPurchaseOrdersView" class="app-view hidden">
+        <div class="all-purchase-orders-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">All Purchases</h2>
+                <button id="backToPurchaseOptionsFromAllPOsButton" class="btn btn-secondary">Back to Purchase</button>
+            </div>
+            <div id="allPOTableContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>PO ID</th>
+                            <th>Supplier Name</th>
+                            <th>Items/Description</th>
+                            <th class="numeric-cell">Total Bill Amount (₹)</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allPOTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="viewUpdateStockView" class="app-view hidden">
+        <div class="view-stock-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">View/Update Stock</h2>
+                <button id="backToInventoryOptionsButton" class="btn btn-secondary">Back to Inventory</button>
+            </div>
+            <div id="stockManagementMessage" class="form-message hidden"></div>
+            <input type="text" id="stockSearchInput" class="search-input mb-4" placeholder="Search by item name...">
+            <div id="conditionalCreateButtonContainer" class="text-center">  
+                <button id="conditionalCreateItemButton" class="btn btn-success conditional-create-button hidden">
+                    Create New Item: "<span id="searchedItemName"></span>"
+                </button>
+            </div>
+            <div id="stockListContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>HSN Code</th>
+                            <th class="numeric-cell">Price (₹)</th>
+                            <th class="numeric-cell">Current Stock</th>
+                            <th class="actions-cell">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody"></tbody>
+                </table>
+            </div>
+            <button id="viewLastUpdatesButton" class="btn btn-primary utility-button">View Last Stock Updates</button>
+        </div>
+    </div>
+
+    <div id="lastUpdatesView" class="app-view hidden">
+        <div class="last-updates-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">Stock Update Log (Last 3 Months)</h2>
+                <button id="backToViewStockButton" class="btn btn-secondary">Back to View/Update Stock</button>
+            </div>
+            <div id="updateLogContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Change</th>
+                            <th class="numeric-cell">New Stock</th>
+                            <th>Timestamp</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody id="updateLogTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="stockWarningsView" class="app-view hidden">
+        <div class="stock-warnings-container">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold m-0">Low Stock Warnings</h2>
+                <button id="backToInventoryFromWarningsButton" class="btn btn-secondary">Back to Inventory</button>
+            </div>
+            <div id="warningsListContainer">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="numeric-cell">Current Stock</th>
+                            <th class="numeric-cell">Minimum Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody id="warningsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="newCustomerSettlementModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button id="closeNewCustomerSettlementModalButton" class="modal-close-button" aria-label="Close modal">&times;</button>
+            <h2>New Customer Settlement</h2>
+            <form id="newCustomerSettlementForm">
+                 <input type="hidden" id="settlementCustomerId">
+                 <div class="modal-info-box">
+                       <p>Customer: <strong id="settlementCustomerName"></strong></p>
+                       <p>Current Due: <strong id="settlementCustomerBalance"></strong></p>
+                 </div>
+                <div class="form-group">
+                    <label for="customerSettlementAmount" class="form-label">Amount Received (₹)</label>
+                    <input type="number" id="customerSettlementAmount" class="form-input" min="0.01" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="customerSettlementPaymentMode" class="form-label">Mode of Payment</label>
+                    <select id="customerSettlementPaymentMode" class="form-input">
+                        <option value="Cash">Cash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cheque">Cheque</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="Debit Card">Debit Card</option>
+                    </select>
+                </div>
+                <div id="newCustomerSettlementMessage" class="form-message hidden"></div>
+                <button type="submit" class="btn btn-primary submit-button">Submit Settlement</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="newSettlementModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button id="closeNewSettlementModalButton" class="modal-close-button" aria-label="Close modal">&times;</button>
+            <h2>New Supplier Settlement</h2>
+            <form id="newSettlementForm">
+                <input type="hidden" id="settlementSupplierId">
+                <div class="modal-info-box">
+                    <p>Supplier: <strong id="settlementSupplierName"></strong></p>
+                    <p>Current Payable: <strong id="settlementSupplierPayable"></strong></p>
+                </div>
+                <div class="form-group">
+                    <label for="settlementAmountPaid" class="form-label">Amount Paid (₹)</label>
+                    <input type="number" id="settlementAmountPaid" class="form-input" min="0.01" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="settlementPaymentMode" class="form-label">Mode of Payment</label>
+                    <select id="settlementPaymentMode" class="form-input">
+                        <option value="Cash">Cash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cheque">Cheque</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="Debit Card">Debit Card</option>
+                    </select>
+                </div>
+                <div id="newSettlementMessage" class="form-message hidden"></div>
+                <button type="submit" class="btn btn-primary submit-button">Submit Settlement</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="createItemModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button id="closeCreateItemModalButton" class="modal-close-button" aria-label="Close modal">&times;</button>
+            <h2>Create New Inventory Item</h2>
+            <form id="createItemForm">
+                <div class="form-group">
+                    <label for="newItemName" class="form-label">Item Name</label>
+                    <input type="text" id="newItemName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="newItemQuantity" class="form-label">Initial Quantity</label>
+                    <input type="number" id="newItemQuantity" class="form-input" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="newItemPrice" class="form-label">Selling Price (₹)</label>
+                    <input type="number" id="newItemPrice" class="form-input" min="0" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="newItemMinStock" class="form-label">Minimum Stock Level</label>
+                    <input type="number" id="newItemMinStock" class="form-input" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="newItemHsnCode" class="form-label">HSN Code</label>
+                    <input type="text" id="newItemHsnCode" class="form-input" required>
+                </div>
+                <div id="createItemMessage" class="form-message hidden"></div>  
+                <button type="submit" class="btn btn-primary submit-button">Create Item</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="editItemModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button id="closeEditItemModalButton" class="modal-close-button" aria-label="Close modal">&times;</button>
+            <h2>Edit Item</h2>
+            <form id="editItemForm">
+                <input type="hidden" id="editItemId">
+                <div class="form-group">
+                    <label for="editItemName" class="form-label">Item Name</label>
+                    <input type="text" id="editItemName" class="form-input" readonly disabled>
+                </div>
+                <div class="form-group">
+                    <label for="editItemPrice" class="form-label">Selling Price (₹)</label>
+                    <input type="number" id="editItemPrice" class="form-input" min="0" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="editItemMinStock" class="form-label">Minimum Stock Level</label>
+                    <input type="number" id="editItemMinStock" class="form-input" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="editItemHsnCode" class="form-label">HSN Code</label>
+                    <input type="text" id="editItemHsnCode" class="form-input" required>
+                </div>
+                <div id="editItemMessage" class="form-message hidden"></div>
+                <button type="submit" class="btn btn-primary submit-button">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="confirmDeleteModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 400px;">
+            <h2 class="text-xl font-bold">Confirm Deletion</h2>
+            <p id="confirmDeleteMessage" class="my-4 text-gray-300">Are you sure you want to delete this item? This action cannot be undone.</p>
+            <div class="flex justify-end space-x-4 mt-6">
+                <button id="cancelDeleteButton" class="btn btn-secondary">Cancel</button>
+                <button id="confirmDeleteButton" class="btn btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="createCustomerModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button id="closeCreateCustomerModalButton" class="modal-close-button" aria-label="Close modal">&times;</button>
+            <h2>Create New Customer</h2>
+            <form id="createCustomerForm">
+                <div class="form-group">
+                    <label for="newCustomerName" class="form-label">Customer Name</label>
+                    <input type="text" id="newCustomerName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="newCustomerPhone" class="form-label">Phone Number</label>
+                    <input type="tel" id="newCustomerPhone" class="form-input" required placeholder="10-digit number">
+                </div>
+                <div class="form-group">
+                    <label for="newCustomerInitialBalance" class="form-label">Initial Amount Due (₹)</label>
+                    <input type="number" id="newCustomerInitialBalance" class="form-input" min="0" step="0.01" value="0.00" required>
+                </div>
+                <div id="createCustomerMessage" class="form-message hidden"></div>
+                <button type="submit" class="btn btn-primary submit-button">Create Customer</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="createSupplierModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button id="closeCreateSupplierModalButton" class="modal-close-button" aria-label="Close modal">&times;</button>
+            <h2>Create New Supplier</h2>
+            <form id="createSupplierForm">
+                <div class="form-group">
+                    <label for="newSupplierName" class="form-label">Supplier Name</label>
+                    <input type="text" id="newSupplierName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="newSupplierPhone" class="form-label">Phone Number</label>
+                    <input type="tel" id="newSupplierPhone" class="form-input" required placeholder="10-digit number">
+                </div>
+                <div class="form-group">
+                    <label for="newSupplierInitialPayable" class="form-label">Initial Amount Payable (₹)</label>
+                    <input type="number" id="newSupplierInitialPayable" class="form-input" min="0" step="0.01" value="0.00" required>
+                </div>
+                <div id="createSupplierMessage" class="form-message hidden"></div>
+                <button type="submit" class="btn btn-primary submit-button">Create Supplier</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="invoicePrintArea">
+        <div class="invoice-header">
+            <h2 class="text-2xl font-bold">TAX INVOICE</h2>
+            <p class="text-lg">Mariya Electricals</p>
+            <p>KP5/397, Koodalappadu, EKM DIST, Kerala</p>
+            <p>Phone: 6238623689, 8075420806</p>
+            <p>GST NO: 32ACYPF5699JIZT</p>
+        </div>
+        <hr class="my-4">
+        <div class="invoice-details-grid">
+            <div>
+                <h3 class="font-bold">Bill To:</h3>
+                <p id="invoiceCustomerName"></p>
+                <p id="invoiceCustomerPhone"></p>
+            </div>
+            <div class="text-right">
+                <h3 class="font-bold">Invoice Details:</h3>
+                <p>Invoice #: <span id="invoiceId"></span></p>
+                <p>Date: <span id="invoiceDate"></span></p>
+            </div>
+        </div>
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Item Description</th>
+                    <th>HSN Code</th>
+                    <th class="numeric-cell">Qty</th>
+                    <th class="numeric-cell">Rate (₹)</th>
+                    <th class="numeric-cell">Amount (₹)</th>
+                </tr>
+            </thead>
+            <tbody id="invoiceItemsTableBody">
+            </tbody>
+        </table>
+        <table class="invoice-summary-table">
+            <tbody>
+                <tr>
+                    <td class="label">Subtotal:</td>
+                    <td class="value" id="invoiceSubtotal">₹0.00</td>
+                </tr>
+                <tr>
+                    <td class="label">CGST (9%):</td>
+                    <td class="value" id="invoiceCgst">₹0.00</td>
+                </tr>
+                <tr>
+                    <td class="label">SGST (9%):</td>
+                    <td class="value" id="invoiceSgst">₹0.00</td>
+                </tr>
+                <tr>
+                    <td class="label" style="font-weight:bold; border-top: 1px solid #ddd;">Grand Total:</td>
+                    <td class="value" style="font-weight:bold; border-top: 1px solid #ddd;" id="invoiceGrandTotal">₹0.00</td>
+                </tr>
+                <tr>
+                    <td class="label">Amount Paid:</td>
+                    <td class="value" id="invoiceAmountPaid">₹0.00</td>
+                </tr>
+                <tr>
+                    <td class="label">Balance Due:</td>
+                    <td class="value" id="invoiceAmountDue">₹0.00</td>
+                </tr>
+            </tbody>
+        </table>
+          <div class="invoice-footer mt-8">
+            <p>Thank you for your business!</p>
+        </div>
+    
+
+    <script>
+        // --- Supabase Initialization ---
+        const SUPABASE_URL = ''; // ❗ IMPORTANT: Replace with your Supabase project URL
+        const SUPABASE_ANON_KEY = ''; // ❗ IMPORTANT: Replace with your Supabase anon key
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    
+    
+        // --- DOM Elements ---
+        const loginView = document.getElementById('loginView');
+        const profileView = document.getElementById('profileView');
+        const inventoryView = document.getElementById('inventoryView');
+        const salesView = document.getElementById('salesView');
+        const purchaseView = document.getElementById('purchaseView');
+        const newOrderSelectCustomerView = document.getElementById('newOrderSelectCustomerView');
+        const newOrderSelectItemView = document.getElementById('newOrderSelectItemView');
+        const newOrderPaymentReviewView = document.getElementById('newOrderPaymentReviewView');
+        const customerListView = document.getElementById('customerListView');
+        const customerDetailView = document.getElementById('customerDetailView');
+        const allSalesView = document.getElementById('allSalesView');
+        const viewUpdateStockView = document.getElementById('viewUpdateStockView');
+        const lastUpdatesView = document.getElementById('lastUpdatesView');
+        const stockWarningsView = document.getElementById('stockWarningsView');
+        const newPurchaseOrderSelectSupplierView = document.getElementById('newPurchaseOrderSelectSupplierView');
+        const newPurchaseOrderAddItemView = document.getElementById('newPurchaseOrderAddItemView');
+        const newPurchaseOrderReviewView = document.getElementById('newPurchaseOrderReviewView');
+        const supplierListView = document.getElementById('supplierListView');
+        const supplierDetailView = document.getElementById('supplierDetailView');
+        const allPurchaseOrdersView = document.getElementById('allPurchaseOrdersView');
+        const customerSettlementHistoryView = document.getElementById('customerSettlementHistoryView');
+        const supplierSettlementHistoryView = document.getElementById('supplierSettlementHistoryView');
+    
+        // Modals
+        const createItemModal = document.getElementById('createItemModal');
+        const closeCreateItemModalButton = document.getElementById('closeCreateItemModalButton');
+        const createCustomerModal = document.getElementById('createCustomerModal');
+        const closeCreateCustomerModalButton = document.getElementById('closeCreateCustomerModalButton');
+        const createSupplierModal = document.getElementById('createSupplierModal');
+        const closeCreateSupplierModalButton = document.getElementById('closeCreateSupplierModalButton');
+        const editItemModal = document.getElementById('editItemModal');
+        const closeEditItemModalButton = document.getElementById('closeEditItemModalButton');
+        const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+        const cancelDeleteButton = document.getElementById('cancelDeleteButton');
+        const confirmDeleteButton = document.getElementById('confirmDeleteButton');
+        const newSettlementModal = document.getElementById('newSettlementModal');
+        const closeNewSettlementModalButton = document.getElementById('closeNewSettlementModalButton');
+        const newCustomerSettlementModal = document.getElementById('newCustomerSettlementModal');
+        const closeNewCustomerSettlementModalButton = document.getElementById('closeNewCustomerSettlementModalButton');
+        
+        // Invoice Elements
+        const invoiceCustomerName = document.getElementById('invoiceCustomerName');
+        const invoiceCustomerPhone = document.getElementById('invoiceCustomerPhone');
+        const invoiceId = document.getElementById('invoiceId');
+        const invoiceDate = document.getElementById('invoiceDate');
+        const invoiceItemsTableBody = document.getElementById('invoiceItemsTableBody');
+        const invoiceSubtotal = document.getElementById('invoiceSubtotal');
+        const invoiceCgst = document.getElementById('invoiceCgst');
+        const invoiceSgst = document.getElementById('invoiceSgst');
+        const invoiceGrandTotal = document.getElementById('invoiceGrandTotal');
+        const invoiceAmountPaid = document.getElementById('invoiceAmountPaid');
+        const invoiceAmountDue = document.getElementById('invoiceAmountDue');
+        const downloadInvoiceButton = document.getElementById('downloadInvoiceButton');
+        const startNewOrderButton = document.getElementById('startNewOrderButton');
+    
+    
+        const loginForm = document.getElementById('loginForm');
+        const loginEmailInput = document.getElementById('loginEmail');
+        const passwordInput = document.getElementById('password');
+        const loginMessage = document.getElementById('loginMessage');
+        const logoutButton = document.getElementById('logoutButton');
+        const profileNameDisplay = document.getElementById('profileName');
+        const profileEmailDisplay = document.getElementById('profileEmail');  
+        const userInitialsDisplay = document.getElementById('userInitials');
+        const inventoryOptionButton = document.getElementById('inventoryOption');
+        const salesOptionButton = document.getElementById('salesOptionButton');
+        const purchaseOptionButton = document.getElementById('purchaseOptionButton');
+        const viewUpdateStockOptionButton = document.getElementById('viewUpdateStockOption');
+        const stockWarningsOptionButton = document.getElementById('stockWarningsOption');
+        const backToProfileFromInventoryButton = document.getElementById('backToProfileFromInventoryButton');  
+        const newOrderButton = document.getElementById('newOrderButton');
+        const customerListOptionButton = document.getElementById('customerListOptionButton');
+        const allSalesButton = document.getElementById('allSalesButton');
+        const backToProfileFromSalesButton = document.getElementById('backToProfileFromSalesButton');
+        const newOrderCustomerSearchInput = document.getElementById('newOrderCustomerSearchInput');
+        const conditionalCreateCustomerButtonContainer = document.getElementById('conditionalCreateCustomerButtonContainer');
+        const conditionalCreateCustomerButton = document.getElementById('conditionalCreateCustomerButton');
+        const searchedCustomerNameSpan = document.getElementById('searchedCustomerName');
+        const newOrderCustomersTableBody = document.getElementById('newOrderCustomersTableBody');
+        const backToSalesOptionsFromSelectCustomerButton = document.getElementById('backToSalesOptionsFromSelectCustomerButton');
+        const backToProfileFromSelectCustomerButton = document.getElementById('backToProfileFromSelectCustomerButton');
+        const selectedCustomerForOrderName = document.getElementById('selectedCustomerForOrderName');
+        const orderItemMessage = document.getElementById('orderItemMessage');
+        const newOrderItemSearchInput = document.getElementById('newOrderItemSearchInput');
+        const newOrderAvailableItemsTableBody = document.getElementById('newOrderAvailableItemsTableBody');
+        const currentOrderItemsTableBody = document.getElementById('currentOrderItemsTableBody');
+        const currentOrderGrandTotal = document.getElementById('currentOrderGrandTotal');
+        const backToSelectCustomerButton = document.getElementById('backToSelectCustomerButton');
+        const proceedToPaymentButton = document.getElementById('proceedToPaymentButton');
+        const reviewCustomerName = document.getElementById('reviewCustomerName');
+        const reviewSubtotal = document.getElementById('reviewSubtotal');
+        const reviewCgst = document.getElementById('reviewCgst');
+        const reviewSgst = document.getElementById('reviewSgst');
+        const reviewGrandTotal = document.getElementById('reviewGrandTotal');
+        const reviewOrderItemsTableBody = document.getElementById('reviewOrderItemsTableBody');
+        const paymentModeSelect = document.getElementById('paymentModeSelect');
+        const amountPaidInput = document.getElementById('amountPaidInput');
+        const remainingDueThisOrder = document.getElementById('remainingDueThisOrder');
+        const confirmOrderMessage = document.getElementById('confirmOrderMessage');
+        const backToSelectOrderItemButton = document.getElementById('backToSelectOrderItemButton');
+        const confirmOrderButton = document.getElementById('confirmOrderButton');
+        const customerSearchInput = document.getElementById('customerSearchInput');
+        const customersTableBody = document.getElementById('customersTableBody');
+        const backToSalesOptionsFromCustomerListButton = document.getElementById('backToSalesOptionsFromCustomerListButton');
+        const customerDetailName = document.getElementById('customerDetailName');
+        const customerDetailPhone = document.getElementById('customerDetailPhone');
+        const customerDetailBalance = document.getElementById('customerDetailBalance');
+        const customerOrdersTableBody = document.getElementById('customerOrdersTableBody');
+        const backToCustomerListButton = document.getElementById('backToCustomerListButton');
+        const allSalesTableBody = document.getElementById('allSalesTableBody');
+        const backToSalesOptionsFromAllSalesButton = document.getElementById('backToSalesOptionsFromAllSalesButton');
+        const salesStartDateInput = document.getElementById('salesStartDate');
+        const salesEndDateInput = document.getElementById('salesEndDate');
+        const filterSalesButton = document.getElementById('filterSalesButton');
+        const resetSalesFilterButton = document.getElementById('resetSalesFilterButton');
+        const salesSummarySection = document.getElementById('salesSummarySection');
+        const totalSalesAmountSpan = document.getElementById('totalSalesAmount');
+        const paymentSummaryContainer = document.getElementById('paymentSummaryContainer');
+        const newPurchaseOrderButton = document.getElementById('newPurchaseOrderButton');
+        const supplierListOptionButton = document.getElementById('supplierListOptionButton');
+        const allPurchaseOrdersButton = document.getElementById('allPurchaseOrdersButton');
+        const backToProfileFromPurchaseButton = document.getElementById('backToProfileFromPurchaseButton');
+        const newPOSupplierSearchInput = document.getElementById('newPOSupplierSearchInput');
+        const conditionalCreateSupplierButtonContainer = document.getElementById('conditionalCreateSupplierButtonContainer');
+        const conditionalCreateSupplierButton = document.getElementById('conditionalCreateSupplierButton');
+        const searchedSupplierNameSpan = document.getElementById('searchedSupplierName');
+        const newPOSuppliersTableBody = document.getElementById('newPOSuppliersTableBody');
+        const backToPurchaseOptionsFromSelectSupplierButton = document.getElementById('backToPurchaseOptionsFromSelectSupplierButton');
+        const backToProfileFromSelectSupplierButton = document.getElementById('backToProfileFromSelectSupplierButton');
+        const selectedSupplierForPOName = document.getElementById('selectedSupplierForPOName');
+        const newPOItemSearchInput = document.getElementById('newPOItemSearchInput');
+        const newPurchaseOrderAvailableItemsTableBody = document.getElementById('newPurchaseOrderAvailableItemsTableBody');
+        const currentPurchaseOrderItemsTableBody = document.getElementById('currentPurchaseOrderItemsTableBody');
+        const currentPurchaseOrderTotalAmount = document.getElementById('currentPurchaseOrderTotalAmount');
+        const backToSelectSupplierButton = document.getElementById('backToSelectSupplierButton');
+        const proceedToPOReviewButton = document.getElementById('proceedToPOReviewButton');
+        const reviewPOSupplierName = document.getElementById('reviewPOSupplierName');
+        const reviewPOTotalItemsCount = document.getElementById('reviewPOTotalItemsCount');
+        const reviewPOTotalAmount = document.getElementById('reviewPOTotalAmount');
+        const reviewPOItemsTableBody = document.getElementById('reviewPOItemsTableBody');
+        const poPaymentModeSelect = document.getElementById('poPaymentModeSelect');
+        const poAmountPaidInput = document.getElementById('poAmountPaidInput');
+        const remainingPayableThisPO = document.getElementById('remainingPayableThisPO');
+        const confirmPOMessage = document.getElementById('confirmPOMessage');
+        const backToPOEditItemsButton = document.getElementById('backToPOEditItemsButton');
+        const confirmPOButton = document.getElementById('confirmPOButton');
+        const supplierSearchInput = document.getElementById('supplierSearchInput');
+        const suppliersTableBody = document.getElementById('suppliersTableBody');
+        const backToPurchaseOptionsFromSupplierListButton = document.getElementById('backToPurchaseOptionsFromSupplierListButton');
+        const supplierDetailName = document.getElementById('supplierDetailName');
+        const supplierDetailPhone = document.getElementById('supplierDetailPhone');
+        const supplierDetailBalance = document.getElementById('supplierDetailBalance');
+        const supplierPOTableBody = document.getElementById('supplierPOTableBody');
+        const backToSupplierListButton = document.getElementById('backToSupplierListButton');
+        const allPOTableBody = document.getElementById('allPOTableBody');
+        const backToPurchaseOptionsFromAllPOsButton = document.getElementById('backToPurchaseOptionsFromAllPOsButton');
+        const newSettlementForm = document.getElementById('newSettlementForm');
+        const settlementSupplierIdInput = document.getElementById('settlementSupplierId');
+        const settlementSupplierNameSpan = document.getElementById('settlementSupplierName');
+        const settlementSupplierPayableSpan = document.getElementById('settlementSupplierPayable');
+        const settlementAmountPaidInput = document.getElementById('settlementAmountPaid');
+        const settlementPaymentModeSelect = document.getElementById('settlementPaymentMode');
+        const newSettlementMessage = document.getElementById('newSettlementMessage');
+        const newCustomerSettlementForm = document.getElementById('newCustomerSettlementForm');
+        const settlementCustomerIdInput = document.getElementById('settlementCustomerId');
+        const settlementCustomerNameSpan = document.getElementById('settlementCustomerName');
+        const settlementCustomerBalanceSpan = document.getElementById('settlementCustomerBalance');
+        const customerSettlementAmountInput = document.getElementById('customerSettlementAmount');
+        const customerSettlementPaymentModeSelect = document.getElementById('customerSettlementPaymentMode');
+        const newCustomerSettlementMessage = document.getElementById('newCustomerSettlementMessage');
+        const stockSearchInput = document.getElementById('stockSearchInput');
+        const conditionalCreateItemButton = document.getElementById('conditionalCreateItemButton');
+        const stockItemNameSpanForCreate = document.getElementById('searchedItemName');  
+        const stockTableBody = document.getElementById('stockTableBody');
+        const viewLastUpdatesButton = document.getElementById('viewLastUpdatesButton');
+        const backToInventoryOptionsButton = document.getElementById('backToInventoryOptionsButton');  
+        const updateLogTableBody = document.getElementById('updateLogTableBody');
+        const backToViewStockButton = document.getElementById('backToViewStockButton');
+        const warningsTableBody = document.getElementById('warningsTableBody');
+        const backToInventoryFromWarningsButton = document.getElementById('backToInventoryFromWarningsButton');
+        const createItemForm = document.getElementById('createItemForm');
+        const newItemNameInput = document.getElementById('newItemName');
+        const newItemQuantityInput = document.getElementById('newItemQuantity');
+        const newItemPriceInput = document.getElementById('newItemPrice');
+        const newItemMinStockInput = document.getElementById('newItemMinStock');
+        const newItemHsnCodeInput = document.getElementById('newItemHsnCode');
+        const createItemMessage = document.getElementById('createItemMessage');
+        const editItemForm = document.getElementById('editItemForm');
+        const editItemIdInput = document.getElementById('editItemId');
+        const editItemNameInput = document.getElementById('editItemName');
+        const editItemPriceInput = document.getElementById('editItemPrice');
+        const editItemMinStockInput = document.getElementById('editItemMinStock');
+        const editItemHsnCodeInput = document.getElementById('editItemHsnCode');
+        const editItemMessage = document.getElementById('editItemMessage');
+        const confirmDeleteMessage = document.getElementById('confirmDeleteMessage');
+        const stockManagementMessage = document.getElementById('stockManagementMessage');
+        const createCustomerForm = document.getElementById('createCustomerForm');
+        const newCustomerNameInput = document.getElementById('newCustomerName');
+        const newCustomerPhoneInput = document.getElementById('newCustomerPhone');
+        const newCustomerInitialBalanceInput = document.getElementById('newCustomerInitialBalance');
+        const createCustomerMessage = document.getElementById('createCustomerMessage');
+        const createSupplierForm = document.getElementById('createSupplierForm');
+        const newSupplierNameInput = document.getElementById('newSupplierName');
+        const newSupplierPhoneInput = document.getElementById('newSupplierPhone');
+        const newSupplierInitialPayableInput = document.getElementById('newSupplierInitialPayable');
+        const createSupplierMessage = document.getElementById('createSupplierMessage');
+        const viewCustomerSettlementsButton = document.getElementById('viewCustomerSettlementsButton');
+        const historyCustomerNameSpan = document.getElementById('historyCustomerName');
+        const customerSettlementHistoryTableBody = document.getElementById('customerSettlementHistoryTableBody');
+        const backToCustomerDetailFromHistoryButton = document.getElementById('backToCustomerDetailFromHistoryButton');
+        const viewSupplierSettlementsButton = document.getElementById('viewSupplierSettlementsButton');
+        const historySupplierNameSpan = document.getElementById('historySupplierName');
+        const supplierSettlementHistoryTableBody = document.getElementById('supplierSettlementHistoryTableBody');
+        const backToSupplierDetailFromHistoryButton = document.getElementById('backToSupplierDetailFromHistoryButton');
+    
+        // New shortcut buttons
+        const shortcutNewOrderButton = document.getElementById('shortcutNewOrder');
+        const shortcutNewPurchaseButton = document.getElementById('shortcutNewPurchase');
+        
+        // Action button containers
+        const orderConfirmationActions = document.getElementById('orderConfirmationActions');
+        const postOrderActions = document.getElementById('postOrderActions');
+    
+    
+        // --- App State ---
+        let inventoryCache = [];  
+        let customerCache = [];
+        let supplierCache = [];
+        let salesOrderCache = [];
+        let purchaseOrdersCache = [];
+        let settlementsCache = [];
+        let itemToDeleteId = null;
+        let currentCustomerInView = null;
+        let currentSupplierInView = null;
+        
+        // --- Temporary In-Memory State for ongoing actions ---
+        let currentOrder = { customer: null, items: [], subtotal: 0, cgst: 0, sgst: 0, grandTotal: 0, paymentMode: null, amountPaid: 0 };
+        let currentPurchaseOrder = { supplier: null, items: [], totalAmount: 0, paymentMode: null, amountPaid: 0 };
+        
+    
+        // --- View Switching Function ---
+        function showView(viewId) {
+            const allViews = document.querySelectorAll('.app-view');
+            allViews.forEach(view => view.classList.add('hidden'));
+            
+            stockManagementMessage.classList.add('hidden');
+            orderItemMessage.classList.add('hidden');
+    
+            const viewToShow = document.getElementById(viewId + 'View');
+            if (viewToShow) {
+                viewToShow.classList.remove('hidden');
+            } else {
+                loginView.classList.remove('hidden');
+            }
+        }
+    
+        // --- Auth & Profile Functions ---
+        async function loadUserProfile(user) {
+            profileEmailDisplay.textContent = `Email: ${user.email}`;
+    
+            const { data: profile, error } = await supabaseClient
+                .from('profiles')
+                .select('full_name')
+                .eq('id', user.id)
+                .single();
+    
+            if (error) {
+                console.error('Error fetching profile:', error.message);
+                profileNameDisplay.textContent = 'User';
+                userInitialsDisplay.textContent = user.email.substring(0, 2).toUpperCase();
+            } else if (profile) {
+                profileNameDisplay.textContent = profile.full_name;
+                const nameParts = profile.full_name.split(' ');
+                userInitialsDisplay.textContent = nameParts[0].substring(0, 1) + (nameParts.length > 1 ? nameParts[1].substring(0, 1) : '');
+            }
+            showView('profile');
+        }
+    
+        // --- Modal Control Functions ---
+        function openCreateItemModal(itemName = "") {  
+            createItemForm.reset();
+            newItemNameInput.value = itemName;  
+            createItemMessage.classList.add('hidden');
+            createItemModal.classList.remove('hidden');
+        }
+        function closeCreateItemModal() { createItemModal.classList.add('hidden'); }
+    
+        function openCreateCustomerModal(customerName = "") {
+            createCustomerForm.reset();
+            newCustomerNameInput.value = customerName;
+            newCustomerInitialBalanceInput.value = "0.00";  
+            createCustomerMessage.classList.add('hidden');
+            createCustomerModal.classList.remove('hidden');
+        }
+        function closeCreateCustomerModal() { createCustomerModal.classList.add('hidden'); }
+    
+        function openCreateSupplierModal(supplierName = "") {
+            createSupplierForm.reset();
+            newSupplierNameInput.value = supplierName;
+            newSupplierInitialPayableInput.value = "0.00";
+            createSupplierMessage.classList.add('hidden');
+            createSupplierModal.classList.remove('hidden');
+        }
+        function closeCreateSupplierModal() { createSupplierModal.classList.add('hidden'); }
+    
+        function openNewSettlementModal(supplierId) {
+            const supplier = supplierCache.find(s => s.id === supplierId);
+            if (!supplier) return;
+    
+            newSettlementForm.reset();
+            newSettlementMessage.classList.add('hidden');
+            settlementSupplierIdInput.value = supplier.id;
+            settlementSupplierNameSpan.textContent = supplier.name;
+            settlementSupplierPayableSpan.textContent = `₹${supplier.balance_payable.toFixed(2)}`;
+            newSettlementModal.classList.remove('hidden');
+        }
+        function closeNewSettlementModal() { newSettlementModal.classList.add('hidden'); }
+        
+        function openNewCustomerSettlementModal(customerId) {
+            const customer = customerCache.find(c => c.id === customerId);
+            if (!customer) return;
+    
+            newCustomerSettlementForm.reset();
+            newCustomerSettlementMessage.classList.add('hidden');
+            settlementCustomerIdInput.value = customer.id;
+            settlementCustomerNameSpan.textContent = customer.name;
+            settlementCustomerBalanceSpan.textContent = `₹${customer.balance.toFixed(2)}`;
+            newCustomerSettlementModal.classList.remove('hidden');
+        }
+        function closeNewCustomerSettlementModal() { newCustomerSettlementModal.classList.add('hidden'); }
+        
+        // --- PDF Generation Function ---
+        async function generateInvoicePDF(orderRecord) {
+            const { jsPDF } = window.jspdf;
+            if (!orderRecord) return;
+    
+            invoiceCustomerName.textContent = orderRecord.customerName;
+            const customer = customerCache.find(c => c.id === orderRecord.customer_id);
+            invoiceCustomerPhone.textContent = customer ? `Phone: ${customer.phone}` : '';
+            
+            invoiceId.textContent = orderRecord.display_id;
+            invoiceDate.textContent = new Date(orderRecord.order_date).toLocaleDateString();
+    
+            invoiceItemsTableBody.innerHTML = '';
+            const itemsToRender = orderRecord.items;
+            itemsToRender.forEach((item, index) => {
+                const priceAtSale = item.unitPrice;
+                const basePrice = priceAtSale / 1.18;
+                const basePriceTotal = basePrice * item.quantity;
+                const row = invoiceItemsTableBody.insertRow();
+                row.innerHTML = `<td>${index + 1}</td><td>${item.name}</td><td>${item.hsncode || ''}</td><td class="numeric-cell">${item.quantity}</td><td class="numeric-cell">₹${basePrice.toFixed(2)}</td><td class="numeric-cell">₹${basePriceTotal.toFixed(2)}</td>`;
+            });
+            
+            invoiceSubtotal.textContent = `₹${parseFloat(orderRecord.subtotal_pre_tax).toFixed(2)}`;
+            invoiceCgst.textContent = `₹${parseFloat(orderRecord.cgst_amount).toFixed(2)}`;
+            invoiceSgst.textContent = `₹${parseFloat(orderRecord.sgst_amount).toFixed(2)}`;
+            invoiceGrandTotal.textContent = `₹${parseFloat(orderRecord.grand_total).toFixed(2)}`;
+            invoiceAmountPaid.textContent = `₹${parseFloat(orderRecord.amount_paid).toFixed(2)}`;
+            invoiceAmountDue.textContent = `₹${parseFloat(orderRecord.amount_due).toFixed(2)}`;
+    
+            const invoiceElement = document.getElementById('invoicePrintArea');
+            const canvas = await html2canvas(invoiceElement);
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save(`Invoice-${orderRecord.display_id}.pdf`);
+            postOrderActions.classList.remove('hidden');
+        }
+    
+        // --- Supabase Data Functions ---
+    
+        async function fetchInventoryFromDB() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const { data, error } = await supabaseClient.from('inventory_items').select('*').eq('user_id', user.id).order('name', { ascending: true });
+            if (error) {
+                console.error('Error fetching inventory:', error.message);
+                showStockManagementMessage(`Error fetching inventory: ${error.message}`, 'error');
+                return;
+            }
+            inventoryCache = data.map(item => ({ id: item.id, name: item.name, stock: item.current_stock, minStock: item.min_stock_level, price: parseFloat(item.selling_price), hsncode: item.hsncode }));
+        }
+        
+        async function fetchCustomersFromDB() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const { data, error } = await supabaseClient.from('customers').select('*').eq('user_id', user.id).order('name', { ascending: true });
+            if (error) {
+                console.error('Error fetching customers:', error.message);
+                showModalMessage(createCustomerMessage, `Error fetching customers: ${error.message}`, 'error');
+                return;
+            }
+            customerCache = data.map(cust => ({ id: cust.id, name: cust.name, phone: cust.phone, balance: parseFloat(cust.balance_due) }));
+        }
+    
+        async function fetchSalesOrdersFromDB() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+    
+            const { data, error } = await supabaseClient
+                .from('sales_orders')
+                .select(`
+                    *,
+                    customers ( name ),
+                    sales_order_items ( *, inventory_items ( name ) )
+                `)
+                .eq('user_id', user.id)
+                .order('order_date', { ascending: false });
+    
+            if (error) {
+                console.error('Error fetching sales orders:', error.message);
+                return;
+            }
+            salesOrderCache = data;
+        }
+    
+        async function fetchPurchaseOrdersFromDB() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+    
+            const { data, error } = await supabaseClient
+                .from('purchase_orders')
+                .select(`
+                    *,
+                    suppliers ( name ),
+                    purchase_order_items ( *, inventory_items ( name ) )
+                `)
+                .eq('user_id', user.id)
+                .order('po_date', { ascending: false });
+    
+            if (error) {
+                console.error('Error fetching purchase orders:', error.message);
+                return;
+            }
+            purchaseOrdersCache = data;
+        }
+    
+        async function fetchSuppliersFromDB() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const { data, error } = await supabaseClient.from('suppliers').select('*').eq('user_id', user.id).order('name', { ascending: true });
+            if (error) {
+                console.error('Error fetching suppliers:', error.message);
+                showModalMessage(createSupplierMessage, `Error fetching suppliers: ${error.message}`, 'error');
+                return;
+            }
+            supplierCache = data.map(supp => ({ ...supp, balance_payable: parseFloat(supp.balance_payable) }));
+        }
+    
+        async function fetchSettlementsFromDB() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const { data, error } = await supabaseClient.from('settlements').select('*').eq('user_id', user.id).order('settlement_date', { ascending: false });
+             if (error) {
+                console.error('Error fetching settlements:', error.message);
+                return;
+            }
+            settlementsCache = data;
+        }
+        
+        async function updateCustomerBalanceInDB(customerId, newBalance) {
+             const { error } = await supabaseClient
+                .from('customers')
+                .update({ balance_due: newBalance, updated_at: new Date().toISOString() })
+                .eq('id', customerId);
+    
+            if (error) {
+                console.error("Error updating customer balance:", error.message);
+                return false;
+            }
+            return true;
+        }
+    
+        async function updateSupplierBalanceInDB(supplierId, newBalance) {
+             const { error } = await supabaseClient
+                .from('suppliers')
+                .update({ balance_payable: newBalance, updated_at: new Date().toISOString() })
+                .eq('id', supplierId);
+    
+            if (error) {
+                console.error("Error updating supplier balance:", error.message);
+                return false;
+            }
+            return true;
+        }
+    
+    
+        async function logStockUpdate(itemId, change, newStockLevel, reason) {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const { error } = await supabaseClient.from('stock_updates').insert({ item_id: itemId, user_id: user.id, change: change, new_stock_level: newStockLevel, reason: reason });
+            if (error) console.error("Error logging stock update:", error.message);
+        }
+    
+        // --- Stock Management Functions ---
+    
+        function renderStockItems(searchTerm = '') {
+            stockTableBody.innerHTML = '';
+            const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+            const filteredItems = inventoryCache.filter(item => item.name.toLowerCase().includes(lowerCaseSearchTerm));
+    
+            if (filteredItems.length === 0 && lowerCaseSearchTerm) {
+                stockTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No items match "${searchTerm}".</td></tr>`;
+                stockItemNameSpanForCreate.textContent = searchTerm;  
+                conditionalCreateItemButton.classList.remove('hidden');
+            } else if (inventoryCache.length === 0) {
+                 stockTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No items in stock. Create a new item to begin.</td></tr>`;
+                 conditionalCreateItemButton.classList.add('hidden');
+            } else {
+                conditionalCreateItemButton.classList.add('hidden');
+                const itemsToRender = lowerCaseSearchTerm ? filteredItems : inventoryCache;
+                itemsToRender.forEach(item => {
+                    const row = stockTableBody.insertRow();
+                    row.innerHTML = `
+                        <td data-label="Item Name">${item.name}</td>
+                        <td data-label="HSN Code">${item.hsncode || ''}</td>
+                        <td data-label="Price (₹)" class="numeric-cell">₹${item.price.toFixed(2)}</td>
+                        <td data-label="Stock" class="numeric-cell" id="stock-count-${item.id}">${item.stock}</td>
+                        <td data-label="Actions" class="actions-cell">
+                            <button class="action-button add-button" onclick="updateStock(${item.id}, 1, 'Manual Add')">+1</button>
+                            <button class="action-button remove-button" onclick="updateStock(${item.id}, -1, 'Manual Remove')" ${item.stock <= 0 ? 'disabled' : ''}>-1</button>
+                            <button class="action-button btn-warning" onclick="openEditItemModal(${item.id})">Edit</button>
+                            <button class="action-button remove-button" onclick="deleteItem(${item.id})">Delete</button>
+                        </td>
+                    `;
+                });
+            }
+        }
+    
+        function openEditItemModal(itemId) {
+            const item = inventoryCache.find(i => i.id === itemId);
+            if(item) {
+                editItemIdInput.value = item.id;
+                editItemNameInput.value = item.name;
+                editItemPriceInput.value = item.price.toFixed(2);
+                editItemMinStockInput.value = item.minStock;
+                editItemHsnCodeInput.value = item.hsncode || '';
+                editItemMessage.classList.add('hidden');
+                editItemModal.classList.remove('hidden');
+            }
+        }
+        function closeEditItemModal() { editItemModal.classList.add('hidden'); }
+    
+        async function handleEditItemInModal(event) {
+            event.preventDefault();
+            const itemId = parseInt(editItemIdInput.value);
+            const price = parseFloat(editItemPriceInput.value);
+            const minStock = parseInt(editItemMinStockInput.value);
+            const hsnCode = editItemHsnCodeInput.value.trim();
+            
+            if (isNaN(price) || isNaN(minStock) || price < 0 || minStock < 0 || !hsnCode) {
+                showModalMessage(editItemMessage, 'All fields are required and must be valid positive numbers.', 'error');
+                return;
+            }
+    
+            const { error } = await supabaseClient.from('inventory_items').update({ selling_price: price, min_stock_level: minStock, hsncode: hsnCode, updated_at: new Date().toISOString() }).eq('id', itemId);
+            
+            if (error) {
+                console.error("Error updating item:", error.message);
+                showModalMessage(editItemMessage, `Error: ${error.message}`, 'error');
+            } else {
+                showModalMessage(editItemMessage, 'Item updated successfully!', 'success');
+                await logStockUpdate(itemId, 0, inventoryCache.find(i => i.id === itemId).stock, 'Details updated');
+                await fetchInventoryFromDB();
+                setTimeout(() => {
+                    closeEditItemModal();
+                    renderStockItems(stockSearchInput.value);
+                }, 1000);
+            }
+        }
+        
+        function deleteItem(itemId) {
+            if (isItemInUse(itemId)) {
+                showStockManagementMessage('This item cannot be deleted because it is part of one or more past sales or purchases.', 'error');
+                return;
+            }
+            const item = inventoryCache.find(i => i.id === itemId);
+            if (item) {
+                openConfirmDeleteModal(itemId, item.name);
+            }
+        }
+        
+        function openConfirmDeleteModal(itemId, itemName) {
+            itemToDeleteId = itemId;
+            confirmDeleteMessage.textContent = `Are you sure you want to delete "${itemName}"? This action cannot be undone.`;
+            confirmDeleteModal.classList.remove('hidden');
+        }
+        function closeConfirmDeleteModal() {
+            itemToDeleteId = null;
+            confirmDeleteModal.classList.add('hidden');
+        }
+    
+        async function executeDelete() {
+            if (itemToDeleteId === null) return;
+            const { error } = await supabaseClient.from('inventory_items').delete().eq('id', itemToDeleteId);
+            if (error) {
+                console.error("Error deleting item:", error.message);
+                showStockManagementMessage(`Error: ${error.message}`, 'error');
+            } else {
+                const deletedItemName = inventoryCache.find(i => i.id === itemToDeleteId)?.name || 'the item';
+                showStockManagementMessage(`Item "${deletedItemName}" has been deleted.`, 'success');
+                await fetchInventoryFromDB();
+            }
+            closeConfirmDeleteModal();
+            renderStockItems(stockSearchInput.value);
+        }
+    
+        function isItemInUse(itemId) {
+            const inSales = salesOrderCache.some(order => 
+                order.sales_order_items.some(item => item.item_id === itemId)
+            );
+            const inPurchases = purchaseOrdersCache.some(po =>
+                po.purchase_order_items.some(item => item.item_id === itemId)
+            );
+            return inSales || inPurchases;
+        }
+    
+        function showStockManagementMessage(message, type) {
+            stockManagementMessage.textContent = message;
+            stockManagementMessage.className = `form-message ${type}`;
+            stockManagementMessage.classList.remove('hidden');
+            setTimeout(() => stockManagementMessage.classList.add('hidden'), 4000);
+        }
+    
+        function showModalMessage(element, message, type) {
+            element.textContent = message;
+            element.className = `form-message ${type}`;
+            element.classList.remove('hidden');
+        }
+        
+        function showOrderItemMessage(message, type) {
+            orderItemMessage.textContent = message;
+            orderItemMessage.className = `form-message ${type}`;
+            orderItemMessage.classList.remove('hidden');
+            setTimeout(() => orderItemMessage.classList.add('hidden'), 4000);
+        }
+    
+        async function updateStock(itemId, quantityChange, reason = 'Update') {
+            const itemInCache = inventoryCache.find(i => i.id === itemId);
+            if (!itemInCache) {
+                console.error(`Item with ID ${itemId} not found in cache.`);
+                return;
+            }
+            const newStock = itemInCache.stock + quantityChange;
+            if (newStock < 0) {  
+                showStockManagementMessage(`Cannot reduce stock for ${itemInCache.name} below zero.`, 'error');
+                return;
+            }
+            const { error } = await supabaseClient.from('inventory_items').update({ current_stock: newStock, updated_at: new Date().toISOString() }).eq('id', itemId);
+            if (error) {
+                console.error("Error updating stock:", error.message);
+                showStockManagementMessage(`Error updating stock: ${error.message}`, 'error');
+            } else {
+                itemInCache.stock = newStock;
+                await logStockUpdate(itemId, quantityChange, newStock, reason);
+                if (!viewUpdateStockView.classList.contains('hidden')) {
+                    renderStockItems(stockSearchInput.value);
+                }
+            }
+        }
+        
+        async function renderUpdateLog() {
+            updateLogTableBody.innerHTML = '';
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+            const threeMonthsAgo = new Date();
+            threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+            const { data: logs, error } = await supabaseClient.from('stock_updates').select(`change, new_stock_level, reason, timestamp, inventory_items ( name )`).eq('user_id', user.id).gte('timestamp', threeMonthsAgo.toISOString()).order('timestamp', { ascending: false });
+            if (error) {
+                console.error("Error fetching stock update log:", error);
+                updateLogTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-red-500">Error fetching log.</td></tr>';
+                return;
+            }
+            if (logs.length === 0) {
+                updateLogTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-4">No stock updates in the last 3 months.</td></tr>';
+            } else {
+                logs.forEach(log => {
+                    const row = updateLogTableBody.insertRow();
+                    const changeFormatted = log.change > 0 ? `+${log.change}` : log.change;
+                    row.innerHTML = `<td data-label="Item">${log.inventory_items.name}</td><td data-label="Change">${changeFormatted}</td><td data-label="New Stock" class="numeric-cell">${log.new_stock_level}</td><td data-label="Timestamp">${new Date(log.timestamp).toLocaleString()}</td><td data-label="Reason">${log.reason || ''}</td>`;
+                });
+            }
+        }
+    
+        function renderStockWarnings() {
+            warningsTableBody.innerHTML = '';
+            const lowStockItems = inventoryCache.filter(item => item.stock < item.minStock);
+            if (lowStockItems.length === 0) {
+                warningsTableBody.innerHTML = '<tr><td colspan="3" class="text-center py-4">No items are below minimum stock levels.</td></tr>';
+            } else {
+                lowStockItems.forEach(item => {
+                    const row = warningsTableBody.insertRow();
+                    row.innerHTML = `<td data-label="Item">${item.name}</td><td data-label="Current Stock" class="numeric-cell warning-text">${item.stock}</td><td data-label="Min. Stock" class="numeric-cell">${item.minStock}</td>`;
+                });
+            }
+        }
+        
+        async function handleCreateItemInModal(event) {
+            event.preventDefault();
+            const name = newItemNameInput.value.trim();
+            const quantity = parseInt(newItemQuantityInput.value);  
+            const price = parseFloat(newItemPriceInput.value);
+            const minStock = parseInt(newItemMinStockInput.value);
+            const hsnCode = newItemHsnCodeInput.value.trim();
+            if (!name || !hsnCode || isNaN(quantity) || isNaN(price) || isNaN(minStock) || quantity < 0 || price < 0 || minStock < 0) {
+                showModalMessage(createItemMessage, 'All fields are required and must be valid positive numbers.', 'error');
+                return;
+            }
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                showModalMessage(createItemMessage, 'You must be logged in to create an item.', 'error');
+                return;
+            }
+            const { data, error } = await supabaseClient.from('inventory_items').insert({ name, current_stock: quantity, selling_price: price, min_stock_level: minStock, hsncode: hsnCode, user_id: user.id }).select().single();
+            if (error) {
+                console.error("Error creating item: ", error.message);
+                if (error.code === '23505') {  
+                    showModalMessage(createItemMessage, `Item with name "${name}" already exists.`, 'error');
+                } else {
+                    showModalMessage(createItemMessage, `Error: ${error.message}`, 'error');
+                }
+            } else {
+                showModalMessage(createItemMessage, `Item "${name}" created successfully!`, 'success');
+                await logStockUpdate(data.id, data.current_stock, data.current_stock, 'Item Created');
+                await fetchInventoryFromDB();
+                setTimeout(() => {
+                    closeCreateItemModal();
+                    renderStockItems(name);
+                    stockSearchInput.value = name;
+                }, 1500);
+            }
+        }
+    
+        function renderNewOrderCustomerList(searchTerm = '') {
+            newOrderCustomersTableBody.innerHTML = '';
+            const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+            const filteredCustomers = customerCache.filter(c => c.name.toLowerCase().includes(lowerCaseSearchTerm) || c.phone.includes(lowerCaseSearchTerm));
+            if (filteredCustomers.length === 0 && lowerCaseSearchTerm) {
+                newOrderCustomersTableBody.innerHTML = `<tr><td colspan="3" class="text-center py-4">No customers match "${searchTerm}".</td></tr>`;
+                searchedCustomerNameSpan.textContent = searchTerm;
+                conditionalCreateCustomerButton.classList.remove('hidden');
+            } else {
+                conditionalCreateCustomerButton.classList.add('hidden');
+                const customersToRender = lowerCaseSearchTerm ? filteredCustomers : customerCache;
+                if (customersToRender.length === 0) {
+                     newOrderCustomersTableBody.innerHTML = `<tr><td colspan="3" class="text-center py-4">No customers found. Search to begin or create a new one.</td></tr>`;
+                } else {
+                     customersToRender.forEach(customer => {
+                        const row = newOrderCustomersTableBody.insertRow();
+                        row.classList.add('clickable-row'); row.setAttribute('data-customer-id', customer.id);
+                        row.innerHTML = `<td data-label="Name">${customer.name}</td><td data-label="Phone">${customer.phone}</td><td data-label="Due (₹)" class="numeric-cell">₹${customer.balance.toFixed(2)}</td>`;
+                        row.addEventListener('click', () => {
+                            currentOrder = { customer: customer, items: [], subtotal: 0, cgst: 0, sgst: 0, grandTotal: 0, paymentMode: null, amountPaid: 0 };
+                            showView('newOrderSelectItem');
+                            renderNewOrderItemSelection();
+                        });
+                    });
+                }
+            }
+        }
+        
+        function renderNewOrderItemSelection(searchTerm = '') {
+            if (!currentOrder.customer) { showView('newOrderSelectCustomer'); return; }
+            selectedCustomerForOrderName.textContent = currentOrder.customer.name;
+            newOrderAvailableItemsTableBody.innerHTML = '';
+            const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+            const availableItems = inventoryCache.filter(item => item.name.toLowerCase().includes(lowerCaseSearchTerm));
+            if (availableItems.length === 0) {
+                newOrderAvailableItemsTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No items match your search.</td></tr>`;
+            } else {
+                availableItems.forEach(item => {
+                    const row = newOrderAvailableItemsTableBody.insertRow();
+                    const stockClass = item.stock <= 0 ? 'low-stock-highlight' : (item.stock < item.minStock ? 'warning-text' : '');
+                    row.innerHTML = `<td data-label="Item">${item.name}</td><td data-label="Stock" class="numeric-cell ${stockClass}">${item.stock}</td><td data-label="Price (₹)" class="numeric-cell">₹${item.price.toFixed(2)}</td><td data-label="Qty" class="actions-cell"><input type="number" class="quantity-input" id="qty-order-${item.id}" value="1" min="1"></td><td data-label="Action" class="actions-cell"><button class="cart-action-button" onclick="addItemToOrder(${item.id})">Add to Cart</button></td>`;
+                });
+            }
+            renderCurrentOrderItems();
+        }
+    
+        function addItemToOrder(itemId) {
+            const stockItem = inventoryCache.find(item => item.id === itemId);
+            const quantityInput = document.getElementById(`qty-order-${itemId}`);
+            const quantity = parseInt(quantityInput.value);
+            if (!stockItem || isNaN(quantity) || quantity <= 0) {
+                showOrderItemMessage("Please enter a valid quantity.", "error");
+                return;
+            }
+            const existingItemInOrder = currentOrder.items.find(item => item.id === itemId);
+            const currentQuantityInCart = existingItemInOrder ? existingItemInOrder.quantity : 0;
+            if ((currentQuantityInCart + quantity) > stockItem.stock) {
+                showOrderItemMessage(`Cannot add ${quantity} item(s). Only ${stockItem.stock - currentQuantityInCart} more available in stock.`, "error");
+                return;
+            }
+            if (existingItemInOrder) {
+                existingItemInOrder.quantity += quantity;
+                existingItemInOrder.total = existingItemInOrder.quantity * existingItemInOrder.unitPrice;
+            } else {
+                currentOrder.items.push({ id: stockItem.id, name: stockItem.name, hsncode: stockItem.hsncode, quantity: quantity, unitPrice: stockItem.price, total: quantity * stockItem.price });
+            }
+            recalculateOrderTotals();
+            renderCurrentOrderItems();
+            quantityInput.value = "1";
+        }
+    
+        function recalculateOrderTotals() {
+            currentOrder.grandTotal = currentOrder.items.reduce((sum, item) => sum + item.total, 0);
+            currentOrder.subtotal = currentOrder.grandTotal / 1.18;
+            const totalTax = currentOrder.grandTotal - currentOrder.subtotal;
+            currentOrder.cgst = totalTax / 2;
+            currentOrder.sgst = totalTax / 2;
+        }
+    
+        function renderCurrentOrderItems() {
+            currentOrderItemsTableBody.innerHTML = '';
+            if (currentOrder.items.length === 0) {
+                currentOrderItemsTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No items added to order yet.</td></tr>`;
+            } else {
+                currentOrder.items.forEach((item, index) => {
+                    const row = currentOrderItemsTableBody.insertRow();
+                    row.innerHTML = `<td data-label="Item">${item.name}</td><td data-label="Qty" class="numeric-cell">${item.quantity}</td><td data-label="Unit Price (₹)" class="numeric-cell">₹${item.unitPrice.toFixed(2)}</td><td data-label="Total (₹)" class="numeric-cell">₹${item.total.toFixed(2)}</td><td data-label="Action" class="actions-cell"><button class="cart-remove-button" onclick="removeItemFromOrder(${index})">Remove</button></td>`;
+                });
+            }
+            currentOrderGrandTotal.textContent = currentOrder.grandTotal.toFixed(2);
+        }
+    
+        function removeItemFromOrder(itemIndex) {
+            if (itemIndex >= 0 && itemIndex < currentOrder.items.length) {
+                currentOrder.items.splice(itemIndex, 1);  
+                recalculateOrderTotals();
+                renderCurrentOrderItems();
+            }
+        }
+    
+        function renderOrderPaymentReview() {
+            if (!currentOrder.customer || currentOrder.items.length === 0) { showView('newOrderSelectCustomer'); return; }
+            recalculateOrderTotals();
+            reviewCustomerName.textContent = currentOrder.customer.name;
+            reviewSubtotal.textContent = `₹${currentOrder.subtotal.toFixed(2)}`;
+            reviewCgst.textContent = `₹${currentOrder.cgst.toFixed(2)}`;
+            reviewSgst.textContent = `₹${currentOrder.sgst.toFixed(2)}`;
+            reviewGrandTotal.textContent = `₹${currentOrder.grandTotal.toFixed(2)}`;
+            amountPaidInput.value = currentOrder.grandTotal.toFixed(2);  
+            amountPaidInput.max = currentOrder.grandTotal.toFixed(2);  
+            reviewOrderItemsTableBody.innerHTML = '';
+            currentOrder.items.forEach(item => {
+                const row = reviewOrderItemsTableBody.insertRow();
+                row.innerHTML = `<td data-label="Item">${item.name}</td><td data-label="Qty" class="numeric-cell">${item.quantity}</td><td data-label="Unit Price (₹)" class="numeric-cell">₹${item.unitPrice.toFixed(2)}</td><td data-label="Total (₹)" class="numeric-cell">₹${item.total.toFixed(2)}</td>`;
+            });
+            updateRemainingDueForOrder();
+    
+            // Ensure correct buttons are visible for a new review
+            orderConfirmationActions.classList.remove('hidden');
+            postOrderActions.classList.add('hidden');
+            confirmOrderButton.disabled = false;
+            downloadInvoiceButton.disabled = true;
+            confirmOrderMessage.classList.add('hidden');
+            backToSelectOrderItemButton.classList.remove('hidden');
+        }
+    
+        function updateRemainingDueForOrder() {
+            const total = currentOrder.grandTotal;
+            const paid = parseFloat(amountPaidInput.value) || 0;
+            let remaining = total - paid;
+            if (paid > total) { amountPaidInput.value = total.toFixed(2); remaining = 0; }
+            if (paid < 0) { amountPaidInput.value = "0.00"; remaining = total; }
+            remainingDueThisOrder.textContent = remaining.toFixed(2);
+        }
+    
+        async function handleConfirmOrder() {const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                showConfirmOrderMessage("Authentication error. Please log in again.", "error");
+                return;
+            }
+    
+            const paymentMode = paymentModeSelect.value;
+            const amountPaid = parseFloat(amountPaidInput.value);
+            if (isNaN(amountPaid) || amountPaid < 0 || amountPaid > currentOrder.grandTotal) {
+                showConfirmOrderMessage("Invalid amount paid.", "error"); return;
+            }
+    
+            confirmOrderButton.disabled = true;
+            showConfirmOrderMessage("Processing order...", "success");
+    
+            try {
+                const { data: lastOrder, error: lastOrderError } = await supabaseClient
+                    .from('sales_orders')
+                    .select('display_id')
+                    .eq('user_id', user.id)
+                    .order('id', { ascending: false })
+                    .limit(1)
+                    .single();
+    
+                if (lastOrderError && lastOrderError.code !== 'PGRST116') { // PGRST116 means no rows found, which is ok for the first order.
+                    throw new Error(`Could not determine next Order ID: ${lastOrderError.message}`);
+                }
+                
+                // Use a simple numeric increment from the DB's actual `id` or a counter table for robustness
+                // For this example, we'll stick to string parsing but acknowledge its fragility.
+                const lastIdNum = lastOrder ? parseInt(lastOrder.display_id.replace('ORD', '')) : 0;
+                const newDisplayId = `ORD${String(lastIdNum + 1).padStart(3, '0')}`;
+    
+                const remainingDue = currentOrder.grandTotal - amountPaid;
+                const orderToInsert = {
+                    display_id: newDisplayId,
+                    user_id: user.id,
+                    customer_id: currentOrder.customer.id,
+                    subtotal_pre_tax: currentOrder.subtotal,
+                    cgst_amount: currentOrder.cgst,
+                    sgst_amount: currentOrder.sgst,
+                    grand_total: currentOrder.grandTotal,
+                    amount_paid: amountPaid,
+                    amount_due: remainingDue,
+                    payment_mode: paymentMode
+                };
+    
+                const { data: newOrder, error: orderError } = await supabaseClient
+                    .from('sales_orders')
+                    .insert(orderToInsert)
+                    .select('id')
+                    .single();
+    
+                if (orderError) {
+                    throw new Error(`Failed to save order: ${orderError.message}`);
+                }
+    
+                const itemsToInsert = currentOrder.items.map(item => ({
+                    order_id: newOrder.id,
+                    item_id: item.id,
+                    quantity: item.quantity,
+                    unit_price_at_sale: item.unitPrice
+                }));
+    
+                const { error: itemsError } = await supabaseClient
+                    .from('sales_order_items')
+                    .insert(itemsToInsert);
+                
+                if (itemsError) {
+                    await supabaseClient.from('sales_orders').delete().eq('id', newOrder.id);
+                    throw new Error(`Failed to save order items: ${itemsError.message}`);
+                }
+                
+                const newBalance = currentOrder.customer.balance + remainingDue;
+                const balanceUpdated = await updateCustomerBalanceInDB(currentOrder.customer.id, newBalance);
+                if (!balanceUpdated) {
+                    throw new Error("Failed to update customer balance. Please check manually.");
+                }
+                for (const orderedItem of currentOrder.items) {
+                    await updateStock(orderedItem.id, -orderedItem.quantity, `Sale: ${newDisplayId}`);
+                }
+    
+                showConfirmOrderMessage(`Order ${newDisplayId} confirmed!`, "success");
+                orderConfirmationActions.classList.add('hidden');
+                postOrderActions.classList.remove('hidden');
+                downloadInvoiceButton.disabled = false;
+                backToSelectOrderItemButton.classList.add('hidden'); // Hide "Edit Items" button
+    
+                await fetchSalesOrdersFromDB();
+                await fetchCustomersFromDB();
+    
+                const confirmedOrderForPDF = {
+                    display_id: newDisplayId,
+                    order_date: new Date(),
+                    customer_id: currentOrder.customer.id,
+                    customerName: currentOrder.customer.name,
+                    items: currentOrder.items,
+                    subtotal_pre_tax: currentOrder.subtotal,
+                    cgst_amount: currentOrder.cgst,
+                    sgst_amount: currentOrder.sgst,
+                    grand_total: currentOrder.grandTotal,
+                    amount_paid: amountPaid,
+                    amount_due: remainingDue
+                };
+                
+                downloadInvoiceButton.onclick = () => generateInvoicePDF(confirmedOrderForPDF);
+    
+            } catch (error) {
+                console.error("Order confirmation failed:", error);
+                showConfirmOrderMessage(error.message, "error");
+                confirmOrderButton.disabled = false;
+            }
+        }
+    
+        function showConfirmOrderMessage(message, type) {
+            confirmOrderMessage.textContent = message;
+            confirmOrderMessage.className = `form-message ${type}`;
+            confirmOrderMessage.classList.remove('hidden');
+        }
+    
+        function renderCustomerList(searchTerm = '') {
+            customersTableBody.innerHTML = '';
+            const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+            const filteredCustomers = customerCache.filter(c => c.name.toLowerCase().includes(lowerCaseSearchTerm) || c.phone.includes(lowerCaseSearchTerm));
+            if (filteredCustomers.length === 0) {
+                customersTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No customers found.</td></tr>`;
+            } else {
+                filteredCustomers.forEach(customer => {
+                    const row = customersTableBody.insertRow();
+                    row.classList.add('clickable-row'); 
+                    const orderCount = salesOrderCache.filter(o => o.customer_id === customer.id).length;
+                    
+                    const nameCell = row.insertCell();
+                    nameCell.textContent = customer.name;
+                    nameCell.dataset.label = "Name";
+                    nameCell.addEventListener('click', () => renderCustomerDetails(customer.id));
+    
+                    const phoneCell = row.insertCell();
+                    phoneCell.textContent = customer.phone;
+                    phoneCell.dataset.label = "Phone";
+                    phoneCell.addEventListener('click', () => renderCustomerDetails(customer.id));
+                    
+                    const orderCountCell = row.insertCell();
+                    orderCountCell.className = 'numeric-cell';
+                    orderCountCell.textContent = orderCount;
+                    orderCountCell.dataset.label = "Total Orders";
+                    orderCountCell.addEventListener('click', () => renderCustomerDetails(customer.id));
+    
+                    const balanceCell = row.insertCell();
+                    balanceCell.className = 'numeric-cell';
+                    balanceCell.textContent = `₹${customer.balance.toFixed(2)}`;
+                    balanceCell.dataset.label = "Amount Due (₹)";
+                    balanceCell.addEventListener('click', () => renderCustomerDetails(customer.id));
+                    
+                    const actionsCell = row.insertCell();
+                    actionsCell.className = 'actions-cell';
+                    actionsCell.dataset.label = "Actions";
+                    if (customer.balance > 0) {
+                        actionsCell.innerHTML = `<button class="btn btn-settlement action-button" onclick="openNewCustomerSettlementModal(${customer.id})">Settle</button>`;
+                    }
+                });
+            }
+        }
+    
+        function renderCustomerDetails(customerId) {
+            const customer = customerCache.find(c => c.id === customerId);
+            if (!customer) { showView('customerList'); return; }
+            currentCustomerInView = customer;
+            customerDetailName.textContent = customer.name;
+            customerDetailPhone.textContent = customer.phone;
+            customerDetailBalance.textContent = `₹${customer.balance.toFixed(2)}`;
+            customerOrdersTableBody.innerHTML = '';
+            const customerOrders = salesOrderCache.filter(o => o.customer_id === customerId);
+            
+            if (customerOrders.length === 0) {
+                customerOrdersTableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4">No order history.</td></tr>`;
+            } else {
+                customerOrders.forEach(order => {
+                    const row = customerOrdersTableBody.insertRow();
+                    const itemsDescription = order.sales_order_items
+                        .map(item => `${item.quantity}x ${item.inventory_items ? item.inventory_items.name : 'Item'}`)
+                        .join(', ');
+                    row.innerHTML = `
+                        <td data-label="Order ID">${order.display_id}</td>
+                        <td data-label="Description">${itemsDescription}</td>
+                        <td data-label="Grand Total (₹)" class="numeric-cell">₹${parseFloat(order.grand_total).toFixed(2)}</td>
+                        <td data-label="Paid (₹)" class="numeric-cell">₹${parseFloat(order.amount_paid).toFixed(2)}</td>
+                        <td data-label="Due (₹)" class="numeric-cell">₹${parseFloat(order.amount_due).toFixed(2)}</td>
+                        <td data-label="Payment Mode">${order.payment_mode}</td>
+                        <td data-label="Date">${new Date(order.order_date).toLocaleDateString()}</td>`;
+                });
+            }
+            showView('customerDetail');
+        }
+    
+        async function handleCreateCustomerInModal(event) {
+            event.preventDefault();
+            const name = newCustomerNameInput.value.trim();
+            const phone = newCustomerPhoneInput.value.trim();
+            const initialBalance = parseFloat(newCustomerInitialBalanceInput.value);
+            if (!name || !phone || isNaN(initialBalance) || !/^\d{10}$/.test(phone) || initialBalance < 0) {
+                showModalMessage(createCustomerMessage, "Please fill all fields correctly (10-digit phone).", "error"); return;
+            }
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                showModalMessage(createCustomerMessage, "You must be logged in.", "error"); return;
+            }
+            
+            const { error } = await supabaseClient.from('customers').insert({ name: name, phone: phone, balance_due: initialBalance, user_id: user.id });
+    
+            if (error) {
+                console.error("Error creating customer:", error.message);
+                if (error.code === '23505') {
+                    showModalMessage(createCustomerMessage, "A customer with this phone number already exists.", "error");
+                } else {
+                    showModalMessage(createCustomerMessage, `Error: ${error.message}`, "error");
+                }
+                return;
+            }
+    
+            showModalMessage(createCustomerMessage, `Customer "${name}" created!`, "success");
+            await fetchCustomersFromDB();
+            setTimeout(() => {
+                closeCreateCustomerModal();
+                if(!newOrderSelectCustomerView.classList.contains('hidden')) {
+                    renderNewOrderCustomerList(name); newOrderCustomerSearchInput.value = name;  
+                } else if (!customerListView.classList.contains('hidden')) {
+                    renderCustomerList(name); customerSearchInput.value = name;
+                }
+            }, 1500);
+        }
+    
+        function renderAllSales() {
+            const startDate = salesStartDateInput.value;
+            const endDate = salesEndDateInput.value;
+            let filteredSales = salesOrderCache;
+    
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                start.setHours(0, 0, 0, 0);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                filteredSales = salesOrderCache.filter(o => {
+                    const orderDate = new Date(o.order_date);
+                    return orderDate >= start && orderDate <= end;
+                });
+                salesSummarySection.classList.remove('hidden');
+            } else {
+                 salesSummarySection.classList.add('hidden');
+            }
+    
+            allSalesTableBody.innerHTML = '';
+            if (filteredSales.length === 0) {
+                allSalesTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4">No sales found for the selected period.</td></tr>';
+            } else {
+                filteredSales.forEach(s => {
+                    const row = allSalesTableBody.insertRow();
+                    const customerName = s.customers ? s.customers.name : 'N/A';
+                    const itemsDescription = s.sales_order_items
+                        .map(item => `${item.quantity}x ${item.inventory_items ? item.inventory_items.name : 'Item'}`)
+                        .join(', ');
+    
+                    row.innerHTML = `
+                        <td data-label="Order ID">${s.display_id}</td>
+                        <td data-label="Customer">${customerName}</td>
+                        <td data-label="Description">${itemsDescription}</td>
+                        <td data-label="Grand Total (₹)" class="numeric-cell">₹${parseFloat(s.grand_total).toFixed(2)}</td>
+                        <td data-label="Payment Mode">${s.payment_mode}</td>
+                        <td data-label="Date">${new Date(s.order_date).toLocaleDateString()}</td>`;
+                });
+            }
+            let totalSalesAmount = 0;
+            const totalsByPayment = {};
+            filteredSales.forEach(sale => {
+                totalSalesAmount += parseFloat(sale.grand_total);
+                if(sale.amount_paid > 0) {
+                    totalsByPayment[sale.payment_mode] = (totalsByPayment[sale.payment_mode] || 0) + parseFloat(sale.amount_paid);
+                }
+            });
+            totalSalesAmountSpan.textContent = totalSalesAmount.toFixed(2);
+            paymentSummaryContainer.innerHTML = '';
+            if(Object.keys(totalsByPayment).length > 0) {
+                 for(const [mode, amount] of Object.entries(totalsByPayment)) {
+                     const item = document.createElement('div');
+                     item.className = 'payment-summary-item text-gray-300';
+                     item.innerHTML = `<strong>${mode}:</strong> ₹${amount.toFixed(2)}`;
+                     paymentSummaryContainer.appendChild(item);
+                 }
+            } else {
+                paymentSummaryContainer.innerHTML = '<p class="text-gray-500">No payments were received in this period.</p>';
+            }
+        }
+        
+        async function handleNewCustomerSettlement(event) {
+            event.preventDefault();
+            const customerId = parseInt(settlementCustomerIdInput.value);
+            const customer = customerCache.find(c => c.id === customerId);
+            const amountReceived = parseFloat(customerSettlementAmountInput.value);
+            const paymentMode = customerSettlementPaymentModeSelect.value;
+            
+            if (!customer) {
+                showModalMessage(newCustomerSettlementMessage, "Invalid customer selected.", "error"); return;
+            }
+            if (isNaN(amountReceived) || amountReceived <= 0) {
+                showModalMessage(newCustomerSettlementMessage, "Please enter a valid amount.", "error"); return;
+            }
+            if (amountReceived > customer.balance) {
+                showModalMessage(newCustomerSettlementMessage, `Amount cannot be more than the balance due of ₹${customer.balance.toFixed(2)}.`, "error"); return;
+            }
+            
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                showModalMessage(newCustomerSettlementMessage, "Authentication error.", "error"); return;
+            }
+    
+            const { data: lastSettlement, error: lastSettlementError } = await supabaseClient
+                .from('settlements').select('display_id').eq('user_id', user.id).eq('type', 'Customer').order('id', { ascending: false }).limit(1).single();
+    
+             if (lastSettlementError && lastSettlementError.code !== 'PGRST116') {
+                 showModalMessage(newCustomerSettlementMessage, `Error fetching last settlement ID: ${lastSettlementError.message}`, "error"); return;
+             }
+    
+            const lastIdNum = lastSettlement ? parseInt(lastSettlement.display_id.replace('CSET', '')) : 0;
+            const newDisplayId = `CSET${String(lastIdNum + 1).padStart(3, '0')}`;
+    
+            const newBalance = customer.balance - amountReceived;
+            const balanceUpdated = await updateCustomerBalanceInDB(customer.id, newBalance);
+    
+            if (balanceUpdated) {
+                const { error: settlementError } = await supabaseClient.from('settlements').insert({
+                    display_id: newDisplayId, user_id: user.id, type: 'Customer', customer_id: customer.id,
+                    amount: amountReceived, payment_mode: paymentMode
+                });
+                
+                if (settlementError) {
+                    showModalMessage(newCustomerSettlementMessage, `Error saving settlement: ${settlementError.message}`, "error");
+                    await updateCustomerBalanceInDB(customer.id, customer.balance);
+                    return;
+                }
+    
+                showModalMessage(newCustomerSettlementMessage, "Settlement successful!", "success");
+                await fetchCustomersFromDB();
+                await fetchSettlementsFromDB();
+    
+                setTimeout(() => {
+                    closeNewCustomerSettlementModal();
+                    renderCustomerList(customerSearchInput.value); // Re-render the main list
+                }, 1500);
+            } else {
+                 showModalMessage(newCustomerSettlementMessage, `Error updating customer balance.`, "error");
+            }
+        }
+    
+    
+        // --- Supplier, Purchase Order, and Settlement Functions ---
+        function renderNewPOSupplierList(searchTerm = '') {
+            newPOSuppliersTableBody.innerHTML = '';
+            const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+            const filteredSuppliers = supplierCache.filter(s => s.name.toLowerCase().includes(lowerCaseSearchTerm) || (s.phone && s.phone.includes(lowerCaseSearchTerm)));
+            
+            if (filteredSuppliers.length === 0 && lowerCaseSearchTerm) {
+                newPOSuppliersTableBody.innerHTML = `<tr><td colspan="3" class="text-center py-4">No suppliers match "${searchTerm}".</td></tr>`;
+                searchedSupplierNameSpan.textContent = searchTerm;
+                conditionalCreateSupplierButton.classList.remove('hidden');
+            } else {
+                 conditionalCreateSupplierButton.classList.add('hidden');
+                 const suppliersToRender = lowerCaseSearchTerm ? filteredSuppliers : supplierCache;
+                if (suppliersToRender.length === 0) {
+                    newPOSuppliersTableBody.innerHTML = `<tr><td colspan="3" class="text-center py-4">No suppliers found. Search or create a new one.</td></tr>`;
+                } else {
+                    suppliersToRender.forEach(supplier => {
+                        const row = newPOSuppliersTableBody.insertRow();
+                        row.classList.add('clickable-row'); row.setAttribute('data-supplier-id', supplier.id);
+                        row.innerHTML = `<td data-label="Name">${supplier.name}</td><td data-label="Phone">${supplier.phone || 'N/A'}</td><td data-label="Payable (₹)" class="numeric-cell">₹${supplier.balance_payable.toFixed(2)}</td>`;
+                        row.addEventListener('click', () => {
+                            currentPurchaseOrder = { supplier: supplier, items: [], totalAmount: 0, paymentMode: null, amountPaid: 0 };
+                            showView('newPurchaseOrderAddItem');  
+                        });
+                    });
+                }
+            }
+        }
+    
+        function renderNewPOItemSelection(searchTerm = '') {
+            if (!currentPurchaseOrder.supplier) { showView('newPurchaseOrderSelectSupplier'); return; }
+            selectedSupplierForPOName.textContent = currentPurchaseOrder.supplier.name;
+            newPurchaseOrderAvailableItemsTableBody.innerHTML = '';
+            const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+            const purchasableItems = inventoryCache.filter(item => item.name.toLowerCase().includes(lowerCaseSearchTerm));
+            if (purchasableItems.length === 0) {
+                newPurchaseOrderAvailableItemsTableBody.innerHTML = `<tr><td colspan="6" class="text-center py-4">No inventory items match.</td></tr>`;
+            } else {
+                purchasableItems.forEach(item => {
+                    const row = newPurchaseOrderAvailableItemsTableBody.insertRow();
+                    const stockClass = item.stock < item.minStock ? 'warning-text' : '';
+                    row.innerHTML = `<td data-label="Item">${item.name}</td><td data-label="Stock" class="numeric-cell ${stockClass}">${item.stock}</td><td data-label="Price (₹)" class="numeric-cell">₹${item.price.toFixed(2)}</td><td data-label="Qty" class="actions-cell"><input type="number" class="quantity-input" id="qty-po-${item.id}" value="1" min="1"></td><td data-label="Cost (₹)" class="actions-cell"><input type="number" class="cost-price-input" id="cost-po-${item.id}" placeholder="0.00" step="0.01" min="0"></td><td data-label="Action" class="actions-cell"><button class="cart-action-button" onclick="addItemToPO(${item.id})">Add to PO</button></td>`;
+                });
+            }
+            renderCurrentPOItems();
+        }
+    
+        function addItemToPO(itemId) {
+            const stockItem = inventoryCache.find(item => item.id === itemId);
+            const quantityInput = document.getElementById(`qty-po-${itemId}`);
+            const costPriceInput = document.getElementById(`cost-po-${itemId}`);
+            const quantity = parseInt(quantityInput.value);
+            const costPrice = parseFloat(costPriceInput.value);
+            if (!stockItem || isNaN(quantity) || quantity <= 0 || isNaN(costPrice) || costPrice < 0) { console.warn("Invalid quantity or cost price"); return; }
+            const existingItemInPO = currentPurchaseOrder.items.find(item => item.id === itemId);
+            if (existingItemInPO) {
+                existingItemInPO.quantity += quantity;
+                existingItemInPO.costPrice = costPrice;
+                existingItemInPO.subtotal = existingItemInPO.quantity * existingItemInPO.costPrice;
+            } else {
+                currentPurchaseOrder.items.push({ id: stockItem.id, name: stockItem.name, quantity: quantity, costPrice: costPrice, subtotal: quantity * costPrice });
+            }
+            currentPurchaseOrder.totalAmount = currentPurchaseOrder.items.reduce((sum, item) => sum + item.subtotal, 0);
+            renderCurrentPOItems();
+            quantityInput.value = "1"; costPriceInput.value = "";
+        }
+    
+        function renderCurrentPOItems() {
+            currentPurchaseOrderItemsTableBody.innerHTML = '';
+            if (currentPurchaseOrder.items.length === 0) {
+                currentPurchaseOrderItemsTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No items added to PO.</td></tr>`;
+            } else {
+                currentPurchaseOrder.items.forEach((item, index) => {
+                    const row = currentPurchaseOrderItemsTableBody.insertRow();
+                    row.innerHTML = `<td data-label="Item">${item.name}</td><td data-label="Qty" class="numeric-cell">${item.quantity}</td><td data-label="Cost (₹)" class="numeric-cell">₹${item.costPrice.toFixed(2)}</td><td data-label="Subtotal (₹)" class="numeric-cell">₹${item.subtotal.toFixed(2)}</td><td data-label="Action" class="actions-cell"><button class="cart-remove-button" onclick="removeItemFromPO(${index})">Remove</button></td>`;
+                });
+            }
+            currentPurchaseOrderTotalAmount.textContent = currentPurchaseOrder.totalAmount.toFixed(2);
+        }
+        
+        function removeItemFromPO(itemIndex) {
+            if (itemIndex >= 0 && itemIndex < currentPurchaseOrder.items.length) {
+                currentPurchaseOrder.items.splice(itemIndex, 1);  
+                currentPurchaseOrder.totalAmount = currentPurchaseOrder.items.reduce((sum, item) => sum + item.subtotal, 0);
+                renderCurrentPOItems();
+            }
+        }
+    
+        function renderPOReview() {
+            if (!currentPurchaseOrder.supplier || currentPurchaseOrder.items.length === 0) { showView('newPurchaseOrderSelectSupplier'); return; }
+            reviewPOSupplierName.textContent = currentPurchaseOrder.supplier.name;
+            reviewPOTotalItemsCount.textContent = currentPurchaseOrder.items.length;
+            reviewPOTotalAmount.textContent = currentPurchaseOrder.totalAmount.toFixed(2);
+            poAmountPaidInput.value = "0.00";  
+            poAmountPaidInput.max = currentPurchaseOrder.totalAmount.toFixed(2);  
+            reviewPOItemsTableBody.innerHTML = '';
+            currentPurchaseOrder.items.forEach(item => {
+                const row = reviewPOItemsTableBody.insertRow();
+                row.innerHTML = `<td data-label="Item">${item.name}</td><td data-label="Qty" class="numeric-cell">${item.quantity}</td><td data-label="Cost (₹)" class="numeric-cell">₹${item.costPrice.toFixed(2)}</td><td data-label="Subtotal (₹)" class="numeric-cell">₹${item.subtotal.toFixed(2)}</td>`;
+            });
+            updateRemainingPayableForPO();
+            confirmPOMessage.classList.add('hidden'); confirmPOButton.disabled = false;
+        }
+    
+        function updateRemainingPayableForPO() {
+            const total = currentPurchaseOrder.totalAmount;
+            const paid = parseFloat(poAmountPaidInput.value) || 0;
+            let remaining = total - paid;
+            if (paid > total) { poAmountPaidInput.value = total.toFixed(2); remaining = 0; }
+            if (paid < 0) { poAmountPaidInput.value = "0.00"; remaining = total; }
+            remainingPayableThisPO.textContent = remaining.toFixed(2);
+        }
+    
+        async function handleConfirmPO() {
+             const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                showConfirmPOMessage("Authentication error. Please log in again.", "error");
+                return;
+            }
+    
+            const paymentMode = poPaymentModeSelect.value;
+            const amountPaid = parseFloat(poAmountPaidInput.value);
+            if (isNaN(amountPaid) || amountPaid < 0 || amountPaid > currentPurchaseOrder.totalAmount) {
+                showConfirmPOMessage("Invalid amount paid.", "error"); return;
+            }
+    
+            confirmPOButton.disabled = true;
+            showConfirmPOMessage("Processing Purchase Order...", "success");
+    
+            try {
+                const { data: lastPO, error: lastPOError } = await supabaseClient
+                    .from('purchase_orders')
+                    .select('display_id')
+                    .eq('user_id', user.id)
+                    .order('id', { ascending: false })
+                    .limit(1)
+                    .single();
+    
+                if (lastPOError && lastPOError.code !== 'PGRST116') {
+                    throw new Error(`Could not determine next PO ID: ${lastPOError.message}`);
+                }
+    
+                const lastIdNum = lastPO ? parseInt(lastPO.display_id.replace('PO', '')) : 0;
+                const newDisplayId = `PO${String(lastIdNum + 1).padStart(3, '0')}`;
+    
+                const remainingPayable = currentPurchaseOrder.totalAmount - amountPaid;
+                const poToInsert = {
+                    display_id: newDisplayId,
+                    user_id: user.id,
+                    supplier_id: currentPurchaseOrder.supplier.id,
+                    total_amount: currentPurchaseOrder.totalAmount,
+                    amount_paid: amountPaid,
+                    amount_payable: remainingPayable,
+                    payment_mode: paymentMode
+                };
+    
+                const { data: newPO, error: poError } = await supabaseClient
+                    .from('purchase_orders')
+                    .insert(poToInsert)
+                    .select()
+                    .single();
+    
+                if (poError) throw new Error(`Failed to save PO: ${poError.message}`);
+    
+                const poItemsToInsert = currentPurchaseOrder.items.map(item => ({
+                    po_id: newPO.id,
+                    item_id: item.id,
+                    quantity: item.quantity,
+                    cost_price_at_purchase: item.costPrice
+                }));
+    
+                const { error: poItemsError } = await supabaseClient
+                    .from('purchase_order_items')
+                    .insert(poItemsToInsert);
+    
+                if (poItemsError) {
+                    await supabaseClient.from('purchase_orders').delete().eq('id', newPO.id);
+                    throw new Error(`Failed to save PO items: ${poItemsError.message}`);
+                }
+    
+                const newBalance = currentPurchaseOrder.supplier.balance_payable + remainingPayable;
+                const balanceUpdated = await updateSupplierBalanceInDB(currentPurchaseOrder.supplier.id, newBalance);
+                if (!balanceUpdated) throw new Error("Failed to update supplier balance. Please check manually.");
+    
+                for (const poItem of currentPurchaseOrder.items) {
+                    await updateStock(poItem.id, poItem.quantity, `Purchase: ${newDisplayId}`);
+                }
+    
+                showConfirmPOMessage(`Purchase Order ${newDisplayId} confirmed!`, "success");
+                await fetchPurchaseOrdersFromDB();
+                await fetchSuppliersFromDB();
+    
+                setTimeout(() => {
+                    currentPurchaseOrder = { supplier: null, items: [], totalAmount: 0, paymentMode: null, amountPaid: 0 };
+                    showView('purchase');  
+                }, 3000);
+    
+            } catch (error) {
+                console.error("PO confirmation failed:", error);
+                showConfirmPOMessage(error.message, "error");
+                confirmPOButton.disabled = false;
+            }
+        }
+    
+        function showConfirmPOMessage(message, type) {
+            confirmPOMessage.textContent = message; confirmPOMessage.className = `form-message ${type}`;
+            confirmPOMessage.classList.remove('hidden');
+            if (type === 'success') {
+                confirmPOButton.disabled = true;
+                backToPOEditItemsButton.disabled = true;
+            }
+        }
+    
+        function renderSupplierList(searchTerm = '') {
+            suppliersTableBody.innerHTML = '';
+            const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+            const filteredSuppliers = supplierCache.filter(s => s.name.toLowerCase().includes(lowerCaseSearchTerm) || (s.phone && s.phone.includes(lowerCaseSearchTerm)));
+            if (filteredSuppliers.length === 0) {
+                suppliersTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No suppliers found.</td></tr>`;
+            } else {
+                filteredSuppliers.forEach(s => {
+                    const row = suppliersTableBody.insertRow(); 
+                    row.classList.add('clickable-row');
+                    
+                    const poCount = purchaseOrdersCache.filter(po => po.supplier_id === s.id).length;
+    
+                    const nameCell = row.insertCell();
+                    nameCell.textContent = s.name;
+                    nameCell.dataset.label = "Name";
+                    nameCell.addEventListener('click', () => renderSupplierDetails(s.id));
+                    
+                    const phoneCell = row.insertCell();
+                    phoneCell.textContent = s.phone || 'N/A';
+                    phoneCell.dataset.label = "Phone";
+                    phoneCell.addEventListener('click', () => renderSupplierDetails(s.id));
+                    
+                    const poCountCell = row.insertCell();
+                    poCountCell.className = 'numeric-cell';
+                    poCountCell.textContent = poCount;
+                    poCountCell.dataset.label = "Total POs";
+                    poCountCell.addEventListener('click', () => renderSupplierDetails(s.id));
+    
+                    const payableCell = row.insertCell();
+                    payableCell.className = 'numeric-cell';
+                    payableCell.textContent = `₹${s.balance_payable.toFixed(2)}`;
+                    payableCell.dataset.label = "Payable (₹)";
+                    payableCell.addEventListener('click', () => renderSupplierDetails(s.id));
+    
+                    const actionsCell = row.insertCell();
+                    actionsCell.className = 'actions-cell';
+                    actionsCell.dataset.label = "Actions";
+                    if (s.balance_payable > 0) {
+                        actionsCell.innerHTML = `<button class="btn btn-settlement action-button" onclick="openNewSettlementModal(${s.id})">Settle</button>`;
+                    }
+                });
+            }
+        }
+    
+        function renderSupplierDetails(supplierId) {
+            const supplier = supplierCache.find(s => s.id === supplierId);
+            if (!supplier) { showView('supplierList'); return; }
+            currentSupplierInView = supplier;
+            supplierDetailName.textContent = supplier.name; supplierDetailPhone.textContent = supplier.phone || 'N/A';
+            supplierDetailBalance.textContent = `₹${supplier.balance_payable.toFixed(2)}`;
+            supplierPOTableBody.innerHTML = '';
+            const supplierPOs = purchaseOrdersCache.filter(po => po.supplier_id === supplierId);
+            
+            if (supplierPOs.length === 0) {
+                supplierPOTableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4">No PO history.</td></tr>`;
+            } else {
+                supplierPOs.forEach(po => {
+                    const row = supplierPOTableBody.insertRow();
+                     const itemsDescription = po.purchase_order_items
+                        .map(item => `${item.quantity}x ${item.inventory_items.name}`)
+                        .join(', ');
+                    row.innerHTML = `
+                        <td data-label="PO ID">${po.display_id}</td>
+                        <td data-label="Description">${itemsDescription}</td>
+                        <td data-label="Total (₹)" class="numeric-cell">₹${parseFloat(po.total_amount).toFixed(2)}</td>
+                        <td data-label="Paid (₹)" class="numeric-cell">₹${parseFloat(po.amount_paid).toFixed(2)}</td>
+                        <td data-label="Payable (₹)" class="numeric-cell">₹${parseFloat(po.amount_payable).toFixed(2)}</td>
+                        <td data-label="Payment Mode">${po.payment_mode}</td>
+                        <td data-label="Date">${new Date(po.po_date).toLocaleDateString()}</td>`;
+                });
+            }
+            showView('supplierDetail');
+        }
+    
+        async function handleCreateSupplierInModal(event) {
+            event.preventDefault();
+            const name = newSupplierNameInput.value.trim(); const phone = newSupplierPhoneInput.value.trim();
+            const initialPayable = parseFloat(newSupplierInitialPayableInput.value);
+            if (!name || isNaN(initialPayable) || (phone && !/^\d{10}$/.test(phone)) || initialPayable < 0) {
+                showModalMessage(createSupplierMessage, "Please fill all fields correctly (10-digit phone optional).", "error"); return;
+            }
+    
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                showModalMessage(createSupplierMessage, "You must be logged in.", "error"); return;
+            }
+    
+            const { error } = await supabaseClient.from('suppliers').insert({
+                name: name,
+                phone: phone,
+                balance_payable: initialPayable,
+                user_id: user.id
+            });
+    
+            if (error) {
+                console.error("Error creating supplier:", error.message);
+                if (error.code === '23505') {
+                    showModalMessage(createSupplierMessage, `A supplier with the name "${name}" already exists.`, "error");
+                } else {
+                    showModalMessage(createSupplierMessage, `Error: ${error.message}`, "error");
+                }
+                return;
+            }
+            
+            showModalMessage(createSupplierMessage, `Supplier "${name}" created!`, "success");
+            await fetchSuppliersFromDB();
+            setTimeout(() => {
+                closeCreateSupplierModal();
+                if(!newPurchaseOrderSelectSupplierView.classList.contains('hidden')) {
+                    renderNewPOSupplierList(name); newPOSupplierSearchInput.value = name;
+                } else if (!supplierListView.classList.contains('hidden')) {
+                    renderSupplierList(name); supplierSearchInput.value = name;
+                }
+            }, 1500);
+        }
+    
+        function renderAllPurchaseOrders() {
+            allPOTableBody.innerHTML = '';
+            if (purchaseOrdersCache.length === 0) {
+                allPOTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-4">No purchase orders found.</td></tr>';
+            } else {
+                purchaseOrdersCache.forEach(po => {
+                    const row = allPOTableBody.insertRow();
+                    const supplierName = po.suppliers ? po.suppliers.name : 'N/A';
+                    const itemsDescription = po.purchase_order_items
+                        .map(item => `${item.quantity}x ${item.inventory_items.name}`)
+                        .join(', ');
+                    row.innerHTML = `
+                        <td data-label="PO ID">${po.display_id}</td>
+                        <td data-label="Supplier">${supplierName}</td>
+                        <td data-label="Description">${itemsDescription}</td>
+                        <td data-label="Total (₹)" class="numeric-cell">₹${parseFloat(po.total_amount).toFixed(2)}</td>
+                        <td data-label="Date">${new Date(po.po_date).toLocaleDateString()}</td>`;
+                });
+            }
+        }
+        
+        async function handleNewSupplierSettlement(event) {
+            event.preventDefault();
+            const supplierId = parseInt(settlementSupplierIdInput.value);
+            const supplier = supplierCache.find(s => s.id === supplierId);
+            const amountPaid = parseFloat(settlementAmountPaidInput.value);
+            const paymentMode = settlementPaymentModeSelect.value;
+    
+            if (!supplier) {
+                showModalMessage(newSettlementMessage, "Invalid supplier selected.", "error"); return;
+            }
+            if (isNaN(amountPaid) || amountPaid <= 0) {
+                showModalMessage(newSettlementMessage, "Please enter a valid amount.", "error"); return;
+            }
+            if (amountPaid > supplier.balance_payable) {
+                showModalMessage(newSettlementMessage, `Amount cannot be more than the payable balance of ₹${supplier.balance_payable.toFixed(2)}.`, "error"); return;
+            }
+    
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                showModalMessage(newSettlementMessage, "Authentication error.", "error"); return;
+            }
+            
+            const { data: lastSettlement, error: lastSettlementError } = await supabaseClient
+                .from('settlements').select('display_id').eq('user_id', user.id).eq('type', 'Supplier').order('id', { ascending: false }).limit(1).single();
+            
+            if (lastSettlementError && lastSettlementError.code !== 'PGRST116') {
+                 showModalMessage(newSettlementMessage, `Error fetching last settlement ID: ${lastSettlementError.message}`, "error"); return;
+             }
+    
+            const lastIdNum = lastSettlement ? parseInt(lastSettlement.display_id.replace('SSET', '')) : 0;
+            const newDisplayId = `SSET${String(lastIdNum + 1).padStart(3, '0')}`;
+            
+            const newBalance = supplier.balance_payable - amountPaid;
+            const balanceUpdated = await updateSupplierBalanceInDB(supplier.id, newBalance);
+    
+            if (balanceUpdated) {
+                const { error: settlementError } = await supabaseClient.from('settlements').insert({
+                    display_id: newDisplayId, user_id: user.id, type: 'Supplier', supplier_id: supplier.id,
+                    amount: amountPaid, payment_mode: paymentMode
+                });
+    
+                if (settlementError) {
+                    showModalMessage(newSettlementMessage, `Error saving settlement: ${settlementError.message}.`, "error");
+                    await updateSupplierBalanceInDB(supplier.id, supplier.balance_payable);
+                    return;
+                }
+    
+                showModalMessage(newSettlementMessage, "Settlement successful!", "success");
+                await fetchSuppliersFromDB();
+                await fetchSettlementsFromDB();
+                
+                setTimeout(() => {
+                    closeNewSettlementModal();
+                    renderSupplierList(supplierSearchInput.value);
+                }, 1500);
+            } else {
+                showModalMessage(newSettlementMessage, "Error updating supplier balance. Settlement failed.", "error");
+            }
+        }
+        
+        function renderCustomerSettlementHistory(customerId) {
+            const customer = customerCache.find(c => c.id === customerId);
+            if (!customer) return;
+            historyCustomerNameSpan.textContent = customer.name;
+            customerSettlementHistoryTableBody.innerHTML = '';
+            const customerSettlements = settlementsCache.filter(s => s.type === 'Customer' && s.customer_id === customerId);
+            if (customerSettlements.length === 0) {
+                 customerSettlementHistoryTableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4">No settlement history for this customer.</td></tr>';
+            } else {
+                customerSettlements.forEach(s => {
+                    const row = customerSettlementHistoryTableBody.insertRow();
+                    row.innerHTML = `
+                        <td data-label="ID">${s.display_id}</td>
+                        <td data-label="Amount (₹)" class="numeric-cell">₹${parseFloat(s.amount).toFixed(2)}</td>
+                        <td data-label="Mode">${s.payment_mode}</td>
+                        <td data-label="Date">${new Date(s.settlement_date).toLocaleDateString()}</td>`;
+                });
+            }
+            showView('customerSettlementHistory');
+        }
+    
+        function renderSupplierSettlementHistory(supplierId) {
+            const supplier = supplierCache.find(s => s.id === supplierId);
+            if (!supplier) return;
+            historySupplierNameSpan.textContent = supplier.name;
+            supplierSettlementHistoryTableBody.innerHTML = '';
+            const supplierSettlements = settlementsCache.filter(s => s.type === 'Supplier' && s.supplier_id === supplierId);
+    
+            if (supplierSettlements.length === 0) {
+                supplierSettlementHistoryTableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4">No settlement history for this supplier.</td></tr>';
+            } else {
+                supplierSettlements.forEach(s => {
+                    const row = supplierSettlementHistoryTableBody.insertRow();
+                    row.innerHTML = `
+                        <td data-label="ID">${s.display_id}</td>
+                        <td data-label="Amount (₹)" class="numeric-cell">₹${parseFloat(s.amount).toFixed(2)}</td>
+                        <td data-label="Mode">${s.payment_mode}</td>
+                        <td data-label="Date">${new Date(s.settlement_date).toLocaleDateString()}</td>`;
+                });
+            }
+            showView('supplierSettlementHistory');
+        }
+    
+    
+        // --- Event Listeners & App Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+    
+            const checkSession = async () => {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session) {
+                    await loadUserProfile(session.user);
+                    await Promise.all([
+                        fetchInventoryFromDB(),
+                        fetchCustomersFromDB(),
+                        fetchSuppliersFromDB(),
+                        fetchSettlementsFromDB(),
+                        fetchSalesOrdersFromDB(),
+                        fetchPurchaseOrdersFromDB()
+                    ]);
+                    renderStockItems();  
+                    renderCustomerList();
+                    renderSupplierList();
+                } else {
+                    showView('login');
+                }
+            };
+            
+            loginForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const email = loginEmailInput.value;  
+                const password = passwordInput.value;
+                const submitButton = loginForm.querySelector('button[type="submit"]');
+    
+                submitButton.disabled = true;
+                showModalMessage(loginMessage, 'Signing in...', 'success');
+    
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    
+                if (error) {
+                    showModalMessage(loginMessage, error.message, 'error');
+                    submitButton.disabled = false;
+                    return;
+                }
+    
+                if (data.user) {
+                    await checkSession();
+                }
+                submitButton.disabled = false;
+                loginForm.reset();
+                loginMessage.classList.add('hidden');
+            });
+    
+            logoutButton.addEventListener('click', async () => {  
+                await supabaseClient.auth.signOut();
+                inventoryCache = [];
+                customerCache = [];
+                supplierCache = [];  
+                settlementsCache = [];
+                salesOrderCache = [];
+                purchaseOrdersCache = [];
+                showView('login');  
+                loginForm.reset();
+            });
+    
+            // --- Navigation Event Listeners ---
+            inventoryOptionButton.addEventListener('click', (e) => { e.preventDefault(); showView('inventory'); });
+            salesOptionButton.addEventListener('click', (e) => { e.preventDefault(); showView('sales'); });
+            purchaseOptionButton.addEventListener('click', (e) => { e.preventDefault(); showView('purchase'); });
+            viewUpdateStockOptionButton.addEventListener('click', (e) => { e.preventDefault(); stockSearchInput.value = ''; renderStockItems(); showView('viewUpdateStock'); });
+            stockWarningsOptionButton.addEventListener('click', (e) => { e.preventDefault(); renderStockWarnings(); showView('stockWarnings'); });
+            backToProfileFromInventoryButton.addEventListener('click', () => { showView('profile'); });  
+            
+            newOrderButton.addEventListener('click', (e) => { 
+                e.preventDefault(); 
+                newOrderCustomerSearchInput.value = ''; 
+                currentOrder = { customer: null, items: [], subtotal: 0, cgst: 0, sgst: 0, grandTotal: 0, paymentMode: null, amountPaid: 0 }; 
+                renderNewOrderCustomerList(); 
+                showView('newOrderSelectCustomer'); 
+                backToSalesOptionsFromSelectCustomerButton.classList.remove('hidden');
+                backToProfileFromSelectCustomerButton.classList.add('hidden');
+            });  
+            
+            customerListOptionButton.addEventListener('click', (e) => { e.preventDefault(); customerSearchInput.value = ''; renderCustomerList(); showView('customerList'); });
+            allSalesButton.addEventListener('click', (e) => { e.preventDefault(); salesStartDateInput.value = ''; salesEndDateInput.value = ''; renderAllSales(); showView('allSales'); });  
+            backToProfileFromSalesButton.addEventListener('click', () => { showView('profile'); });
+            
+            backToSalesOptionsFromSelectCustomerButton.addEventListener('click', () => showView('sales'));
+            backToProfileFromSelectCustomerButton.addEventListener('click', () => showView('profile'));
+    
+            backToSelectCustomerButton.addEventListener('click', () => { currentOrder.items = []; currentOrder.subtotal = 0; currentOrder.grandTotal = 0; showView('newOrderSelectCustomer'); });
+            proceedToPaymentButton.addEventListener('click', () => { if (currentOrder.items.length === 0) { showOrderItemMessage("Cannot proceed with an empty order.", "error"); return; } renderOrderPaymentReview(); showView('newOrderPaymentReview'); });
+            backToSelectOrderItemButton.addEventListener('click', () => showView('newOrderSelectItem'));
+            backToSalesOptionsFromCustomerListButton.addEventListener('click', () => showView('sales'));
+            backToCustomerListButton.addEventListener('click', () => showView('customerList'));
+            backToSalesOptionsFromAllSalesButton.addEventListener('click', () => showView('sales'));
+    
+            newPurchaseOrderButton.addEventListener('click', (e) => { 
+                e.preventDefault(); 
+                newPOSupplierSearchInput.value = ''; 
+                currentPurchaseOrder = { supplier: null, items: [], totalAmount: 0, paymentMode: null, amountPaid: 0 }; 
+                renderNewPOSupplierList(); 
+                showView('newPurchaseOrderSelectSupplier'); 
+                backToPurchaseOptionsFromSelectSupplierButton.classList.remove('hidden');
+                backToProfileFromSelectSupplierButton.classList.add('hidden');
+            });
+    
+            supplierListOptionButton.addEventListener('click', (e) => { e.preventDefault(); supplierSearchInput.value = ''; renderSupplierList(); showView('supplierList'); });
+            allPurchaseOrdersButton.addEventListener('click', (e) => { e.preventDefault(); renderAllPurchaseOrders(); showView('allPurchaseOrders'); });
+            backToProfileFromPurchaseButton.addEventListener('click', () => showView('profile'));
+            
+            backToPurchaseOptionsFromSelectSupplierButton.addEventListener('click', () => showView('purchase'));
+            backToProfileFromSelectSupplierButton.addEventListener('click', () => showView('profile'));
+    
+            backToSelectSupplierButton.addEventListener('click', () => { currentPurchaseOrder.items = []; currentPurchaseOrder.totalAmount = 0; showView('newPurchaseOrderSelectSupplier'); });
+            proceedToPOReviewButton.addEventListener('click', () => { if(currentPurchaseOrder.items.length === 0) { console.warn("No items in PO."); return; } renderPOReview(); showView('newPurchaseOrderReview'); });
+            backToPOEditItemsButton.addEventListener('click', () => showView('newPurchaseOrderAddItem'));
+            backToPurchaseOptionsFromSupplierListButton.addEventListener('click', () => showView('purchase'));
+            backToSupplierListButton.addEventListener('click', () => showView('supplierList'));
+            backToPurchaseOptionsFromAllPOsButton.addEventListener('click', () => showView('purchase'));
+            backToInventoryOptionsButton.addEventListener('click', () => showView('inventory'));  
+            backToViewStockButton.addEventListener('click', () => showView('viewUpdateStock'));
+            backToInventoryFromWarningsButton.addEventListener('click', () => showView('inventory'));
+            viewLastUpdatesButton.addEventListener('click', async () => { await renderUpdateLog(); showView('lastUpdates'); });
+            viewCustomerSettlementsButton.addEventListener('click', () => renderCustomerSettlementHistory(currentCustomerInView.id));
+            backToCustomerDetailFromHistoryButton.addEventListener('click', () => showView('customerDetail'));
+            viewSupplierSettlementsButton.addEventListener('click', () => renderSupplierSettlementHistory(currentSupplierInView.id));
+            backToSupplierDetailFromHistoryButton.addEventListener('click', () => showView('supplierDetail'));
+    
+    
+            // --- Action & Modal Event Listeners ---
+            loginEmail.value = 'user@example.com';
+            password.value = '123456';
+            
+            // Search inputs
+            stockSearchInput.addEventListener('keyup', () => renderStockItems(stockSearchInput.value));
+            newOrderCustomerSearchInput.addEventListener('keyup', () => renderNewOrderCustomerList(newOrderCustomerSearchInput.value));
+            newOrderItemSearchInput.addEventListener('keyup', () => renderNewOrderItemSelection(newOrderItemSearchInput.value));
+            customerSearchInput.addEventListener('keyup', () => renderCustomerList(customerSearchInput.value));
+            newPOSupplierSearchInput.addEventListener('keyup', () => renderNewPOSupplierList(newPOSupplierSearchInput.value));
+            newPOItemSearchInput.addEventListener('keyup', () => renderNewPOItemSelection(newPOItemSearchInput.value));
+            supplierSearchInput.addEventListener('keyup', () => renderSupplierList(supplierSearchInput.value));
+    
+            // Form submissions
+            createItemForm.addEventListener('submit', handleCreateItemInModal);
+            editItemForm.addEventListener('submit', handleEditItemInModal);
+            createCustomerForm.addEventListener('submit', handleCreateCustomerInModal);
+            createSupplierForm.addEventListener('submit', handleCreateSupplierInModal);
+            newSettlementForm.addEventListener('submit', handleNewSupplierSettlement);
+            newCustomerSettlementForm.addEventListener('submit', handleNewCustomerSettlement);
+            confirmOrderButton.addEventListener('click', handleConfirmOrder);
+            confirmPOButton.addEventListener('click', handleConfirmPO);
+            
+            // Shortcut Buttons
+            shortcutNewOrderButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                newOrderCustomerSearchInput.value = '';
+                currentOrder = { customer: null, items: [], subtotal: 0, cgst: 0, sgst: 0, grandTotal: 0, paymentMode: null, amountPaid: 0 };
+                renderNewOrderCustomerList();
+                showView('newOrderSelectCustomer');
+                backToSalesOptionsFromSelectCustomerButton.classList.add('hidden');
+                backToProfileFromSelectCustomerButton.classList.remove('hidden');
+            });
+            shortcutNewPurchaseButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                newPOSupplierSearchInput.value = '';
+                currentPurchaseOrder = { supplier: null, items: [], totalAmount: 0, paymentMode: null, amountPaid: 0 };
+                renderNewPOSupplierList();
+                showView('newPurchaseOrderSelectSupplier');
+                backToPurchaseOptionsFromSelectSupplierButton.classList.add('hidden');
+                backToProfileFromSelectSupplierButton.classList.remove('hidden');
+            });
+            
+            startNewOrderButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                currentOrder = { customer: null, items: [], subtotal: 0, cgst: 0, sgst: 0, grandTotal: 0, paymentMode: null, amountPaid: 0 };
+                newOrderCustomerSearchInput.value = '';
+                renderNewOrderCustomerList();
+                showView('newOrderSelectCustomer');
+                backToSalesOptionsFromSelectCustomerButton.classList.add('hidden');
+                backToProfileFromSelectCustomerButton.classList.remove('hidden');
+            });
+    
+            // Other actions
+            conditionalCreateItemButton.addEventListener('click', () => openCreateItemModal(stockSearchInput.value.trim()));
+            conditionalCreateCustomerButton.addEventListener('click', () => openCreateCustomerModal(newOrderCustomerSearchInput.value.trim()));
+            conditionalCreateSupplierButton.addEventListener('click', () => openCreateSupplierModal(newPOSupplierSearchInput.value.trim()));
+            amountPaidInput.addEventListener('input', updateRemainingDueForOrder);
+            poAmountPaidInput.addEventListener('input', updateRemainingPayableForPO);
+            filterSalesButton.addEventListener('click', renderAllSales);
+            resetSalesFilterButton.addEventListener('click', () => { salesStartDateInput.value = ''; salesEndDateInput.value = ''; renderAllSales(); });
+            confirmDeleteButton.addEventListener('click', executeDelete);
+            cancelDeleteButton.addEventListener('click', closeConfirmDeleteModal);
+            
+            // Modal closing
+            closeCreateItemModalButton.addEventListener('click', closeCreateItemModal);
+            createItemModal.addEventListener('click', (event) => { if (event.target === createItemModal) closeCreateItemModal(); });
+            closeEditItemModalButton.addEventListener('click', closeEditItemModal);
+            editItemModal.addEventListener('click', (event) => { if (event.target === editItemModal) closeEditItemModal(); });
+            confirmDeleteModal.addEventListener('click', (event) => { if (event.target === confirmDeleteModal) closeConfirmDeleteModal(); });
+            closeCreateCustomerModalButton.addEventListener('click', closeCreateCustomerModal);
+            createCustomerModal.addEventListener('click', (event) => { if (event.target === createCustomerModal) closeCreateCustomerModal(); });
+            closeCreateSupplierModalButton.addEventListener('click', closeCreateSupplierModal);
+            createSupplierModal.addEventListener('click', (event) => { if (event.target === createSupplierModal) closeCreateSupplierModal(); });
+            closeNewSettlementModalButton.addEventListener('click', closeNewSettlementModal);
+            newSettlementModal.addEventListener('click', (event) => { if (event.target === newSettlementModal) closeNewSettlementModal(); });
+            closeNewCustomerSettlementModalButton.addEventListener('click', closeNewCustomerSettlementModal);
+            newCustomerSettlementModal.addEventListener('click', (event) => { if (event.target === newCustomerSettlementModal) closeNewCustomerSettlementModal(); });
+            
+            // Initial App Load
+            checkSession();
+            console.log("VoltFlow Dynamics App Initialized.");
+        });
+    </script>
+    </body>
+    </html>
